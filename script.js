@@ -1,676 +1,1021 @@
-/* =========================================
-   E2: DARK MODE TOGGLE LOGIC
-   ========================================= */
-const themeBtn = document.querySelector('#theme-btn');
-const themeIcon = document.querySelector('#theme-icon');
-const themeText = document.querySelector('#theme-text');
+/* ==========================================================================
+   UTILITIES
+   ========================================================================== */
+let fallbackIdCounter = 0;
 
-if (themeBtn && themeIcon && themeText) {
-  themeBtn.addEventListener('click', () => {
-    const root = document.documentElement;
-    const isDark = root.getAttribute('data-theme') === 'dark';
-
-    if (isDark) {
-      root.removeAttribute('data-theme');
-      themeIcon.textContent = '🌙';
-      themeText.textContent = 'Dark Mode';
-    } else {
-      root.setAttribute('data-theme', 'dark');
-      themeIcon.textContent = '☀️';
-      themeText.textContent = 'Light Mode';
-    }
-  });
+function generateId(prefix = 'id') {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}-${crypto.randomUUID()}`;
+  }
+  fallbackIdCounter += 1;
+  return `${prefix}-${Date.now()}-${fallbackIdCounter}`;
 }
 
-/* =========================================
-   E4: LIVE DIRECTORY SEARCH LOGIC
-   ========================================= */
-const searchInp = document.querySelector('#domain-search');
-const domainCards = document.querySelectorAll('.domain-card');
-const noResults = document.querySelector('#no-results');
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
-if (searchInp && noResults) {
-  searchInp.addEventListener('input', (e) => {
-    const term = e.target.value.toLowerCase();
-    let visible = 0;
+function readStorageArray(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
-    domainCards.forEach(card => {
-      const name = card.dataset.name.toLowerCase();
-      const desc = card.querySelector('.card-desc').textContent.toLowerCase();
-      const titleEl = card.querySelector('.card-title');
+function writeStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota or private-mode restrictions
+  }
+}
 
-      if (name.includes(term) || desc.includes(term)) {
+/* ==========================================================================
+   MODULE 1: THEME TOGGLE & RESPONSIVE NAVIGATION
+   ========================================================================== */
+(() => {
+  const THEME_KEY = 'edward_portfolio_theme';
+  const root = document.documentElement;
+  const themeBtn = document.querySelector('#theme-btn');
+  const themeIcon = document.querySelector('#theme-icon');
+  const themeText = document.querySelector('#theme-text');
+
+  function applyTheme(isDark) {
+    if (isDark) {
+      root.setAttribute('data-theme', 'dark');
+    } else {
+      root.removeAttribute('data-theme');
+    }
+
+    if (themeBtn && themeIcon && themeText) {
+      themeBtn.setAttribute('aria-pressed', String(isDark));
+      themeIcon.textContent = isDark ? '☀️' : '🌙';
+      themeText.textContent = isDark ? 'Light' : 'Dark';
+    }
+  }
+
+  let savedTheme = null;
+  try {
+    savedTheme = localStorage.getItem(THEME_KEY);
+  } catch {
+    savedTheme = null;
+  }
+
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(savedTheme ? savedTheme === 'dark' : prefersDark);
+
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      const nextIsDark = root.getAttribute('data-theme') !== 'dark';
+      applyTheme(nextIsDark);
+      try {
+        localStorage.setItem(THEME_KEY, nextIsDark ? 'dark' : 'light');
+      } catch {
+        // Ignore storage write errors
+      }
+    });
+  }
+
+  // Mobile navigation drawer
+  const navToggle = document.querySelector('#nav-toggle');
+  const navMenu = document.querySelector('#nav-menu');
+
+  if (navToggle && navMenu) {
+    const closeMenu = () => {
+      navMenu.classList.remove('is-open');
+      navToggle.setAttribute('aria-expanded', 'false');
+    };
+
+    navToggle.addEventListener('click', () => {
+      const willOpen = !navMenu.classList.contains('is-open');
+      navMenu.classList.toggle('is-open', willOpen);
+      navToggle.setAttribute('aria-expanded', String(willOpen));
+    });
+
+    navMenu.addEventListener('click', (event) => {
+      if (event.target.tagName === 'A') {
+        closeMenu();
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && navMenu.classList.contains('is-open')) {
+        closeMenu();
+        navToggle.focus();
+      }
+    });
+
+    if (window.matchMedia) {
+      const desktopQuery = window.matchMedia('(min-width: 768px)');
+      desktopQuery.addEventListener('change', (event) => {
+        if (event.matches && navMenu.classList.contains('is-open')) {
+          closeMenu();
+        }
+      });
+    }
+  }
+})();
+
+/* ==========================================================================
+   MODULE 2: TECHNICAL DOMAINS LIVE SEARCH (REGEX-SAFE & XSS-SAFE)
+   ========================================================================== */
+(() => {
+  const searchInput = document.querySelector('#domain-search');
+  const domainCards = document.querySelectorAll('.domain-card');
+  const noResults = document.querySelector('#no-results');
+
+  if (!searchInput || !noResults) return;
+
+  const cardItems = Array.from(domainCards).map((card) => {
+    const titleEl = card.querySelector('.card-title');
+    const descEl = card.querySelector('.card-desc');
+    return {
+      card,
+      titleEl,
+      descEl,
+      originalName: card.dataset.name || (titleEl ? titleEl.textContent : ''),
+      originalDesc: descEl ? descEl.textContent : ''
+    };
+  });
+
+  function renderHighlightedText(element, originalText, query) {
+    element.textContent = '';
+    if (!query) {
+      element.textContent = originalText;
+      return;
+    }
+
+    const safePattern = new RegExp(`(${escapeRegExp(query)})`, 'gi');
+    const parts = originalText.split(safePattern);
+
+    parts.forEach((part, index) => {
+      if (!part) return;
+      if (index % 2 === 1) {
+        const mark = document.createElement('mark');
+        mark.textContent = part;
+        element.appendChild(mark);
+      } else {
+        element.appendChild(document.createTextNode(part));
+      }
+    });
+  }
+
+  searchInput.addEventListener('input', (event) => {
+    const rawTerm = event.target.value.trim();
+    const termLower = rawTerm.toLowerCase();
+    let visibleCount = 0;
+
+    cardItems.forEach(({ card, titleEl, descEl, originalName, originalDesc }) => {
+      const nameLower = originalName.toLowerCase();
+      const descLower = originalDesc.toLowerCase();
+
+      if (!termLower || nameLower.includes(termLower) || descLower.includes(termLower)) {
         card.style.display = '';
-        visible++;
-
-        if (term && name.includes(term)) {
-          const rx = new RegExp(`(${term})`, 'gi');
-          titleEl.innerHTML = card.dataset.name.replace(rx, '<mark>$1</mark>');
-        } else {
-          titleEl.textContent = card.dataset.name;
+        visibleCount += 1;
+        if (titleEl) {
+          renderHighlightedText(titleEl, originalName, rawTerm);
+        }
+        if (descEl) {
+          renderHighlightedText(descEl, originalDesc, rawTerm);
         }
       } else {
         card.style.display = 'none';
       }
     });
 
-    noResults.style.display = visible === 0 ? 'block' : 'none';
+    noResults.style.display = visibleCount === 0 ? 'block' : 'none';
   });
-}
+})();
 
-/* =========================================
-   E3: INTERACTIVE TO-DO LIST LOGIC
-   ========================================= */
-const todoInput = document.querySelector('#todo-input');
-const addBtn = document.querySelector('#add-btn');
-const todoList = document.querySelector('#todo-list');
-const emptyTodoMsg = document.querySelector('#empty-todo-msg');
+/* ==========================================================================
+   MODULE 3: FEATURED PROJECTS & TECHNOLOGY FILTER
+   ========================================================================== */
+(() => {
+  const projectGrid = document.querySelector('#project-grid');
+  const filterBar = document.querySelector('#project-filter-bar');
+  const filterStatus = document.querySelector('#project-filter-status');
+  const noProjectsMsg = document.querySelector('#no-projects-msg');
 
-if (todoInput && addBtn && todoList && emptyTodoMsg) {
-  function updateTodoEmpty() {
-    emptyTodoMsg.style.display = todoList.children.length === 0 ? 'block' : 'none';
+  if (!projectGrid || !filterBar) return;
+
+  const projects = [
+    {
+      title: 'Component-Driven Portfolio Gallery',
+      description: 'Modular React gallery composing FilterBar, ProjectList, and ProjectCard via unidirectional props.',
+      tech: ['React', 'CSS'],
+      demo: './Week11/E2_Portfolio_Gallery.html'
+    },
+    {
+      title: 'Reactive Shopping Cart Engine',
+      description: 'Interactive e-commerce state manager implementing immutable spread, map, and filter updates with KRW totals.',
+      tech: ['React', 'HTML/JS'],
+      demo: './Week12/E2_Interactive_Shopping_Cart.html'
+    },
+    {
+      title: 'Web Accessibility Audit Suite',
+      description: 'WCAG 2.1 Level AA engineering study covering semantic landmarks, keyboard navigation, and 100/100 Lighthouse verification.',
+      tech: ['HTML/JS', 'CSS'],
+      demo: './Week7/E3_Lighthouse_A11y_Homework.html'
+    },
+    {
+      title: 'Core Web Vitals Optimization Lab',
+      description: 'Front-end performance benchmark combining deferred script execution, WebP fallbacks, and zero-CLS image sizing.',
+      tech: ['HTML/JS', 'CSS'],
+      demo: './Week8/E3_Defer_Performance_Homework.html'
+    },
+    {
+      title: 'Static Deployment & Release Validator',
+      description: 'Git branching workflow reference, automated URL verification, and custom 404 fallback routing for GitHub Pages.',
+      tech: ['Git', 'HTML/JS'],
+      demo: './Week9/E2_Pages_Deployment_Lab.html'
+    },
+    {
+      title: 'Async Developer Humor Client',
+      description: 'Standalone Fetch API application featuring Async/Await error resilience, loading states, and localStorage favourites.',
+      tech: ['HTML/JS', 'CSS'],
+      demo: './week6/joke-fetcher.html'
+    }
+  ];
+
+  function renderProjects(selectedTech = 'All', announce = false) {
+    const filtered = selectedTech === 'All'
+      ? projects
+      : projects.filter((project) => project.tech.includes(selectedTech));
+
+    projectGrid.textContent = '';
+
+    if (noProjectsMsg) {
+      noProjectsMsg.style.display = filtered.length === 0 ? 'block' : 'none';
+    }
+
+    if (filterStatus && announce) {
+      const label = selectedTech === 'All' ? 'all technologies' : selectedTech;
+      filterStatus.textContent = `Showing ${filtered.length} project${filtered.length === 1 ? '' : 's'} for ${label}.`;
+    }
+
+    filtered.forEach((project) => {
+      const card = document.createElement('article');
+      card.className = 'card project-card';
+
+      const body = document.createElement('div');
+
+      const heading = document.createElement('h3');
+      heading.textContent = project.title;
+
+      const desc = document.createElement('p');
+      desc.textContent = project.description;
+
+      const tags = document.createElement('div');
+      tags.className = 'tag-list';
+
+      project.tech.forEach((label) => {
+        const tag = document.createElement('span');
+        tag.className = 'tech-tag';
+        tag.textContent = label;
+        tags.appendChild(tag);
+      });
+
+      body.append(heading, desc, tags);
+
+      const link = document.createElement('a');
+      link.href = project.demo;
+      link.className = 'card-link';
+      link.textContent = 'Launch Live Demo →';
+
+      card.append(body, link);
+      projectGrid.appendChild(card);
+    });
+  }
+
+  filterBar.addEventListener('click', (event) => {
+    const button = event.target.closest('.filter-btn');
+    if (!button) return;
+
+    filterBar.querySelectorAll('.filter-btn').forEach((btn) => {
+      const isActive = btn === button;
+      btn.classList.toggle('is-active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
+    });
+
+    renderProjects(button.dataset.tech, true);
+  });
+
+  renderProjects('All', false);
+})();
+
+/* ==========================================================================
+   MODULE 4: TASK MANAGER (XSS-SAFE DOM CREATION & LOCALSTORAGE)
+   ========================================================================== */
+(() => {
+  const TASKS_KEY = 'edward_portfolio_tasks';
+  const todoInput = document.querySelector('#todo-input');
+  const addBtn = document.querySelector('#add-btn');
+  const todoList = document.querySelector('#todo-list');
+  const emptyTodoMsg = document.querySelector('#empty-todo-msg');
+
+  if (!todoInput || !addBtn || !todoList || !emptyTodoMsg) return;
+
+  let tasks = readStorageArray(TASKS_KEY)
+    .filter((item) => item && typeof item.text === 'string' && item.text.trim() !== '')
+    .map((item) => ({
+      id: item.id != null ? String(item.id) : generateId('task'),
+      text: item.text
+    }));
+
+  function renderTasks() {
+    todoList.textContent = '';
+    emptyTodoMsg.style.display = tasks.length === 0 ? 'block' : 'none';
+
+    tasks.forEach((task) => {
+      const li = document.createElement('li');
+      li.className = 'list-item';
+
+      const textSpan = document.createElement('span');
+      textSpan.className = 'list-item-text';
+      textSpan.textContent = task.text;
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.type = 'button';
+      deleteBtn.className = 'del-btn';
+      deleteBtn.textContent = '✕ Delete';
+      deleteBtn.dataset.taskId = task.id;
+      deleteBtn.setAttribute('aria-label', `Delete task: ${task.text}`);
+
+      li.append(textSpan, deleteBtn);
+      todoList.appendChild(li);
+    });
   }
 
   function addTask() {
     const text = todoInput.value.trim();
     if (!text) return;
 
-    const li = document.createElement('li');
-    li.className = 'task-item';
-    li.innerHTML = `<span>${text}</span><button class="del-btn">✕ Delete</button>`;
-
-    todoList.appendChild(li);
+    tasks = [{ id: generateId('task'), text }, ...tasks];
+    writeStorage(TASKS_KEY, tasks);
     todoInput.value = '';
-    updateTodoEmpty();
+    todoInput.focus();
+    renderTasks();
   }
 
   addBtn.addEventListener('click', addTask);
-  todoInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') addTask();
-  });
-
-  todoList.addEventListener('click', (e) => {
-    if (e.target.classList.contains('del-btn')) {
-      e.target.parentElement.removeAttribute('data-task-id');
-      e.target.parentElement.remove();
-      updateTodoEmpty();
+  todoInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      addTask();
     }
   });
 
-  updateTodoEmpty();
-}
+  todoList.addEventListener('click', (event) => {
+    const deleteBtn = event.target.closest('.del-btn');
+    if (!deleteBtn) return;
 
-/* =========================================
-   W6-MON: CONTACT & REGISTRATION FORM VALIDATION
-   ========================================= */
-function attachFormValidation(formSelector, feedbackSelector, successMessage) {
-  const formEl = document.querySelector(formSelector);
-  const feedbackEl = document.querySelector(feedbackSelector);
-  if (!formEl || !feedbackEl) return;
-
-  formEl.addEventListener('submit', (e) => {
-    e.preventDefault();
-    formEl.classList.add('was-validated');
-
-    if (!formEl.checkValidity()) {
-      feedbackEl.classList.add('is-error');
-      feedbackEl.textContent = 'Please fill in all required fields with valid formats.';
-      formEl.reportValidity();
-      return;
-    }
-
-    feedbackEl.classList.remove('is-error');
-    feedbackEl.textContent = successMessage;
-    formEl.reset();
-    formEl.classList.remove('was-validated');
+    const taskId = deleteBtn.dataset.taskId;
+    tasks = tasks.filter((task) => task.id !== taskId);
+    writeStorage(TASKS_KEY, tasks);
+    renderTasks();
   });
-}
 
-attachFormValidation(
-  '#contact-form',
-  '#contact-feedback',
-  '✓ Message validated and ready to send!'
-);
+  renderTasks();
+})();
 
-attachFormValidation(
-  '#registration-form',
-  '#reg-feedback',
-  '✓ Student registration validated successfully!'
-);
+/* ==========================================================================
+   MODULE 5: DEVELOPER JOKE FETCHER (FETCH API + FALLBACK + FAVOURITES)
+   ========================================================================== */
+(() => {
+  const PRIMARY_API = 'https://official-joke-api.appspot.com/random_joke';
+  const BACKUP_API = 'https://v2.jokeapi.dev/joke/Programming?type=twopart';
+  const FAV_JOKES_KEY = 'edward_fav_jokes';
+  const FETCH_TIMEOUT_MS = 5000;
 
-/* =========================================
-   W6-FRI: RANDOM JOKE FETCHER (FETCH API & ASYNC/AWAIT)
-   ========================================= */
-const JOKE_API_URL = 'https://official-joke-api.appspot.com/random_joke';
-const FAV_JOKES_KEY = 'edward_fav_jokes_w6';
+  const loadJokeBtn = document.querySelector('#load-joke-btn');
+  const saveFavBtn = document.querySelector('#save-fav-btn');
+  const jokeSpinner = document.querySelector('#joke-spinner');
+  const jokeStatus = document.querySelector('#joke-status');
+  const jokeCard = document.querySelector('#joke-card');
+  const jokeSetup = document.querySelector('#joke-setup');
+  const jokePunchline = document.querySelector('#joke-punchline');
+  const favJokeList = document.querySelector('#fav-joke-list');
+  const emptyFavMsg = document.querySelector('#empty-fav-msg');
 
-const loadJokeBtn = document.querySelector('#load-joke-btn');
-const saveFavBtn = document.querySelector('#save-fav-btn');
-const jokeSpinner = document.querySelector('#joke-spinner');
-const jokeStatus = document.querySelector('#joke-status');
-const jokeCard = document.querySelector('#joke-card');
-const jokeSetup = document.querySelector('#joke-setup');
-const jokePunchline = document.querySelector('#joke-punchline');
-const favJokeList = document.querySelector('#fav-joke-list');
-const emptyFavMsg = document.querySelector('#empty-fav-msg');
+  if (
+    !loadJokeBtn ||
+    !saveFavBtn ||
+    !jokeSpinner ||
+    !jokeStatus ||
+    !jokeCard ||
+    !jokeSetup ||
+    !jokePunchline ||
+    !favJokeList ||
+    !emptyFavMsg
+  ) {
+    return;
+  }
 
-const FALLBACK_JOKES = [
-  { setup: 'Why do programmers prefer dark mode?', punchline: 'Because light attracts bugs! 🐛' },
-  { setup: 'Why do Java developers wear glasses?', punchline: 'Because they don’t C#.' },
-  { setup: 'How many programmers does it take to change a light bulb?', punchline: 'None, that’s a hardware problem.' },
-  { setup: 'What is a programmer’s favourite hangout place?', punchline: 'Foo Bar.' }
-];
+  const fallbackJokes = [
+    { id: 'local-1', setup: 'Why do programmers prefer dark mode?', punchline: 'Because light attracts bugs.' },
+    { id: 'local-2', setup: 'Why do Java developers wear glasses?', punchline: 'Because they do not C#.' },
+    { id: 'local-3', setup: 'How many programmers does it take to change a light bulb?', punchline: 'None, that is a hardware issue.' },
+    { id: 'local-4', setup: 'What is a programmer’s favourite hangout place?', punchline: 'Foo Bar.' }
+  ];
 
-let currentJoke = null;
+  let currentJoke = null;
 
-async function loadJoke() {
-  if (!loadJokeBtn) return;
-  loadJokeBtn.disabled = true;
-  saveFavBtn.disabled = true;
-  jokeSpinner.hidden = false;
-  jokeStatus.classList.remove('is-error');
-  jokeStatus.textContent = 'Loading…';
+  async function fetchJsonWithTimeout(url, timeoutMs = FETCH_TIMEOUT_MS) {
+    const controller = new AbortController();
+    const timerId = setTimeout(() => controller.abort(), timeoutMs);
 
-  try {
-    // 1. Ưu tiên gọi API chính theo đề bài
-    const res = await fetch('https://official-joke-api.appspot.com/random_joke');
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
-    }
-
-    const data = await res.json();
-    currentJoke = {
-      id: data.id || Date.now(),
-      setup: data.setup,
-      punchline: data.punchline
-    };
-
-    jokeSetup.textContent = currentJoke.setup;
-    jokePunchline.textContent = currentJoke.punchline;
-    jokeCard.hidden = false;
-    jokeStatus.textContent = 'Joke loaded from internet!';
-    saveFavBtn.disabled = false;
-  } catch (primaryErr) {
     try {
-      // 2. Nếu API chính rate-limit/chập chờn, tự động gọi API dự phòng online
-      const backupRes = await fetch('https://v2.jokeapi.dev/joke/Programming?type=twopart');
-      if (!backupRes.ok) {
-        throw new Error(`HTTP ${backupRes.status}`);
-      }
-      const backupData = await backupRes.json();
-      currentJoke = {
-        id: backupData.id || Date.now(),
-        setup: backupData.setup,
-        punchline: backupData.delivery
-      };
-
-      jokeSetup.textContent = currentJoke.setup;
-      jokePunchline.textContent = currentJoke.punchline;
-      jokeCard.hidden = false;
-      jokeStatus.textContent = 'Joke loaded from internet (backup API)!';
-      saveFavBtn.disabled = false;
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return await response.json();
     } catch (err) {
-      // 3. Chỉ dùng joke offline khi máy thực sự mất mạng (Offline)
-      const fallback = FALLBACK_JOKES[Math.floor(Math.random() * FALLBACK_JOKES.length)];
-      currentJoke = {
-        id: Date.now(),
-        setup: fallback.setup,
-        punchline: fallback.punchline
-      };
-
-      jokeSetup.textContent = currentJoke.setup;
-      jokePunchline.textContent = currentJoke.punchline;
-      jokeCard.hidden = false;
-      jokeStatus.classList.add('is-error');
-      jokeStatus.textContent = `Offline / API unreachable (${err.message}) — showing local backup joke.`;
-      saveFavBtn.disabled = false;
+      if (err.name === 'AbortError') {
+        throw new Error('Request timed out');
+      }
+      throw err;
+    } finally {
+      clearTimeout(timerId);
     }
-  } finally {
-    jokeSpinner.hidden = true;
-    loadJokeBtn.disabled = false;
   }
-}
 
-function getSavedJokes() {
-  try {
-    return JSON.parse(localStorage.getItem(FAV_JOKES_KEY)) || [];
-  } catch {
-    return [];
+  function getSavedFavourites() {
+    return readStorageArray(FAV_JOKES_KEY)
+      .filter((item) => item && typeof item.setup === 'string' && typeof item.punchline === 'string')
+      .map((item) => ({
+        id: item.id != null ? String(item.id) : item.setup,
+        setup: item.setup,
+        punchline: item.punchline
+      }));
   }
-}
 
-function renderFavouriteJokes() {
-  if (!favJokeList || !emptyFavMsg) return;
-  const saved = getSavedJokes();
-  favJokeList.innerHTML = '';
-  emptyFavMsg.style.display = saved.length === 0 ? 'block' : 'none';
+  function displayJoke(joke, statusMessage, isError = false) {
+    currentJoke = joke;
+    jokeSetup.textContent = joke.setup;
+    jokePunchline.textContent = joke.punchline;
+    jokeCard.hidden = false;
+    jokeStatus.classList.toggle('is-error', isError);
+    jokeStatus.textContent = statusMessage;
+    saveFavBtn.disabled = false;
+  }
 
-  saved.forEach((item, index) => {
-    const li = document.createElement('li');
-    li.className = 'task-item';
+  async function loadJoke() {
+    loadJokeBtn.disabled = true;
+    saveFavBtn.disabled = true;
+    jokeSpinner.hidden = false;
+    jokeStatus.classList.remove('is-error');
+    jokeStatus.textContent = 'Fetching joke...';
 
-    const textBox = document.createElement('div');
-    textBox.className = 'fav-item-text';
-    textBox.textContent = item.setup;
+    try {
+      const data = await fetchJsonWithTimeout(PRIMARY_API);
+      if (!data || typeof data.setup !== 'string' || typeof data.punchline !== 'string') {
+        throw new Error('Invalid primary API payload');
+      }
+      displayJoke(
+        { id: data.id != null ? `primary-${data.id}` : generateId('primary'), setup: data.setup, punchline: data.punchline },
+        'Loaded from live API.'
+      );
+    } catch {
+      try {
+        const backupData = await fetchJsonWithTimeout(BACKUP_API);
+        if (
+          !backupData ||
+          backupData.error ||
+          typeof backupData.setup !== 'string' ||
+          typeof backupData.delivery !== 'string'
+        ) {
+          throw new Error('Invalid backup API payload');
+        }
+        displayJoke(
+          { id: backupData.id != null ? `backup-${backupData.id}` : generateId('backup'), setup: backupData.setup, punchline: backupData.delivery },
+          'Loaded from backup programming API.'
+        );
+      } catch (err) {
+        const fallback = fallbackJokes[Math.floor(Math.random() * fallbackJokes.length)];
+        displayJoke(
+          { id: fallback.id, setup: fallback.setup, punchline: fallback.punchline },
+          `Offline mode (${err.message}) — displaying local backup.`,
+          true
+        );
+      }
+    } finally {
+      jokeSpinner.hidden = true;
+      loadJokeBtn.disabled = false;
+    }
+  }
 
-    const punchSmall = document.createElement('small');
-    punchSmall.textContent = item.punchline;
-    textBox.appendChild(punchSmall);
+  function renderFavourites() {
+    const saved = getSavedFavourites();
+    favJokeList.textContent = '';
+    emptyFavMsg.style.display = saved.length === 0 ? 'block' : 'none';
 
-    const delBtn = document.createElement('button');
-    delBtn.className = 'del-btn';
-    delBtn.textContent = '✕ Remove';
-    delBtn.dataset.favIndex = index;
+    saved.forEach((item) => {
+      const li = document.createElement('li');
+      li.className = 'list-item';
 
-    li.appendChild(textBox);
-    li.appendChild(delBtn);
-    favJokeList.appendChild(li);
-  });
-}
+      const textBox = document.createElement('div');
+      textBox.className = 'list-item-text';
+      textBox.textContent = item.setup;
 
-if (saveFavBtn && favJokeList) {
+      const punchlineEl = document.createElement('span');
+      punchlineEl.className = 'list-item-sub';
+      punchlineEl.textContent = item.punchline;
+      textBox.appendChild(punchlineEl);
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'del-btn';
+      removeBtn.textContent = '✕ Remove';
+      removeBtn.dataset.jokeId = item.id;
+      removeBtn.setAttribute('aria-label', `Remove favourite joke: ${item.setup}`);
+
+      li.append(textBox, removeBtn);
+      favJokeList.appendChild(li);
+    });
+  }
+
+  loadJokeBtn.addEventListener('click', loadJoke);
+
   saveFavBtn.addEventListener('click', () => {
     if (!currentJoke) return;
-    const saved = getSavedJokes();
-    const exists = saved.some(item => item.setup === currentJoke.setup);
-
-    if (exists) {
+    const saved = getSavedFavourites();
+    if (saved.some((item) => item.id === currentJoke.id || item.setup === currentJoke.setup)) {
       jokeStatus.classList.remove('is-error');
-      jokeStatus.textContent = 'This joke is already in your favourites!';
+      jokeStatus.textContent = 'This joke is already saved in favourites.';
       return;
     }
 
     saved.unshift(currentJoke);
-    localStorage.setItem(FAV_JOKES_KEY, JSON.stringify(saved));
-    renderFavouriteJokes();
+    writeStorage(FAV_JOKES_KEY, saved);
+    renderFavourites();
     jokeStatus.classList.remove('is-error');
-    jokeStatus.textContent = 'Saved to favourites!';
+    jokeStatus.textContent = 'Saved to favourites.';
   });
 
-  favJokeList.addEventListener('click', (e) => {
-    if (e.target.classList.contains('del-btn')) {
-      const idx = Number(e.target.dataset.favIndex);
-      const saved = getSavedJokes();
-      saved.splice(idx, 1);
-      localStorage.setItem(FAV_JOKES_KEY, JSON.stringify(saved));
-      renderFavouriteJokes();
-    }
+  favJokeList.addEventListener('click', (event) => {
+    const removeBtn = event.target.closest('.del-btn');
+    if (!removeBtn) return;
+
+    const jokeId = removeBtn.dataset.jokeId;
+    const updated = getSavedFavourites().filter((item) => item.id !== jokeId);
+    writeStorage(FAV_JOKES_KEY, updated);
+    renderFavourites();
   });
 
-  renderFavouriteJokes();
-}
-
-/* =========================================
-   W6-FRI: REAL-TIME JS FORM VALIDATION & ARIA
-   ========================================= */
-(() => {
-  const regForm = document.querySelector('#w6fri-reg-form');
-  const submitBtn = document.querySelector('#w6fri-submit-btn');
-  const successBox = document.querySelector('#w6fri-success-box');
-  const successText = document.querySelector('#w6fri-success-text');
-
-  if (!regForm || !submitBtn) return;
-
-  const snameEl = document.querySelector('#w6fri-sname');
-  const sidEl = document.querySelector('#w6fri-sid');
-  const semailEl = document.querySelector('#w6fri-semail');
-  const pwEl = document.querySelector('#w6fri-pw');
-  const pw2El = document.querySelector('#w6fri-pw2');
-
-  function setValid(inputEl, errEl) {
-    inputEl.setAttribute('aria-invalid', 'false');
-    errEl.textContent = '';
-  }
-
-  function setInvalid(inputEl, errEl, msg) {
-    inputEl.setAttribute('aria-invalid', 'true');
-    errEl.textContent = msg;
-  }
-
-  function checkName() {
-    const errEl = document.querySelector('#w6fri-err-sname');
-    if (snameEl.validity.valueMissing) {
-      setInvalid(snameEl, errEl, 'Full name is required.');
-      return false;
-    }
-    if (snameEl.validity.tooShort) {
-      setInvalid(snameEl, errEl, 'Full name must be at least 2 characters.');
-      return false;
-    }
-    setValid(snameEl, errEl);
-    return true;
-  }
-
-  function checkSid() {
-    const errEl = document.querySelector('#w6fri-err-sid');
-    if (sidEl.validity.valueMissing) {
-      setInvalid(sidEl, errEl, 'Student ID is required.');
-      return false;
-    }
-    if (!/^\d{9}$/.test(sidEl.value)) {
-      setInvalid(sidEl, errEl, 'Must be exactly 9 digits (e.g. 202431234).');
-      return false;
-    }
-    setValid(sidEl, errEl);
-    return true;
-  }
-
-  function checkEmail() {
-    const errEl = document.querySelector('#w6fri-err-semail');
-    if (semailEl.validity.valueMissing) {
-      setInvalid(semailEl, errEl, 'Email address is required.');
-      return false;
-    }
-    if (semailEl.validity.typeMismatch) {
-      setInvalid(semailEl, errEl, 'Enter a valid email address.');
-      return false;
-    }
-    setValid(semailEl, errEl);
-    return true;
-  }
-
-  function checkPassword() {
-    const errEl = document.querySelector('#w6fri-err-pw');
-    if (pwEl.validity.valueMissing) {
-      setInvalid(pwEl, errEl, 'Password is required.');
-      return false;
-    }
-    if (pwEl.validity.tooShort) {
-      setInvalid(pwEl, errEl, 'Password must be at least 8 characters.');
-      return false;
-    }
-    setValid(pwEl, errEl);
-    return true;
-  }
-
-  function checkConfirmPassword() {
-    const errEl = document.querySelector('#w6fri-err-pw2');
-    if (pw2El.validity.valueMissing) {
-      pw2El.setCustomValidity('');
-      setInvalid(pw2El, errEl, 'Please confirm your password.');
-      return false;
-    }
-    if (pw2El.value !== pwEl.value) {
-      pw2El.setCustomValidity('Passwords do not match');
-      setInvalid(pw2El, errEl, 'Passwords do not match.');
-      return false;
-    }
-    pw2El.setCustomValidity('');
-    setValid(pw2El, errEl);
-    return true;
-  }
-
-  function syncSubmitButton() {
-    submitBtn.disabled = !regForm.checkValidity();
-  }
-
-  snameEl.addEventListener('input', () => {
-    checkName();
-    syncSubmitButton();
-  });
-
-  sidEl.addEventListener('input', () => {
-    checkSid();
-    syncSubmitButton();
-  });
-
-  semailEl.addEventListener('input', () => {
-    checkEmail();
-    syncSubmitButton();
-  });
-
-  pwEl.addEventListener('input', () => {
-    checkPassword();
-    if (pw2El.value.length > 0) checkConfirmPassword();
-    syncSubmitButton();
-  });
-
-  pw2El.addEventListener('input', () => {
-    checkConfirmPassword();
-    syncSubmitButton();
-  });
-
-  regForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-
-    const ok =
-      checkName() &
-      checkSid() &
-      checkEmail() &
-      checkPassword() &
-      checkConfirmPassword();
-
-    if (ok) {
-      successText.textContent = `Registered ${snameEl.value.trim()} (${sidEl.value}) with ${semailEl.value.trim()}.`;
-      successBox.hidden = false;
-
-      regForm.reset();
-      [snameEl, sidEl, semailEl, pwEl, pw2El].forEach((el) => {
-        el.removeAttribute('aria-invalid');
-      });
-      pw2El.setCustomValidity('');
-      submitBtn.disabled = true;
-    } else {
-      successBox.hidden = true;
-    }
-  });
+  renderFavourites();
 })();
 
-/* =========================================
-   W11: PORTFOLIO GALLERY & TECH FILTER
-   ========================================= */
+/* ==========================================================================
+   MODULE 6: STATE LAB (COUNTER WITH UNDO, WORD COUNTER, SHOPPING CART)
+   ========================================================================== */
 (() => {
-  const w11Grid = document.querySelector('#w11-project-grid');
-  const w11FilterBar = document.querySelector('#w11-filter-bar');
-  if (!w11Grid || !w11FilterBar) return;
-
-  const w11Projects = [
-    {
-      id: 'w11-p1',
-      title: 'Week 7: Web Accessibility (A11y)',
-      description: 'Semantic landmarks, Skip Link, button vs div, alt text rules, and WCAG 2.1 AA contrast audit.',
-      tech: ['HTML/JS', 'CSS'],
-      demo: './Week7/E3_Lighthouse_A11y_Homework.html'
-    },
-    {
-      id: 'w11-p2',
-      title: 'Week 8: Web Performance Optimization',
-      description: 'Core Web Vitals, WebP lazy loading, non-blocking defer script, and CSS minification.',
-      tech: ['HTML/JS', 'CSS'],
-      demo: './Week8/E3_Defer_Performance_Homework.html'
-    },
-    {
-      id: 'w11-p3',
-      title: 'Week 11: React Portfolio Gallery',
-      description: 'Reusable ProjectCard, ProjectList, and FilterBar built with one-way props.',
-      tech: ['React', 'CSS'],
-      demo: './Week11/E2_Portfolio_Gallery.html'
-    },
-    {
-      id: 'w11-p4',
-      title: 'Week 12: React Interactive Shopping Cart',
-      description: 'Immutable array state updates with spread, .map(), .filter(), and KRW total calculation.',
-      tech: ['React', 'HTML/JS'],
-      demo: './Week12/E2_Interactive_Shopping_Cart.html'
-    },
-    {
-      id: 'w11-p5',
-      title: 'Week 9: Git & GitHub Pages Deployment',
-      description: 'Branch/merge workflow, custom 404.html, and static deployment checklist.',
-      tech: ['Node', 'React'],
-      demo: './Week9/E2_Pages_Deployment_Lab.html'
-    }
-  ];
-
-  function renderW11(selected = 'All') {
-    const list = selected === 'All' ? w11Projects : w11Projects.filter((p) => p.tech.includes(selected));
-    w11Grid.innerHTML = '';
-    list.forEach((proj) => {
-      const card = document.createElement('article');
-      card.className = 'card w11-project-card';
-      card.innerHTML = `
-        <div>
-          <h3>${proj.title}</h3>
-          <p>${proj.description}</p>
-          <div class="w11-tags">${proj.tech.map((t) => `<span class="w11-tag">${t}</span>`).join('')}</div>
-        </div>
-        <a href="${proj.demo}" class="portal-cta">Open Project Demo →</a>
-      `;
-      w11Grid.appendChild(card);
-    });
-  }
-
-  w11FilterBar.addEventListener('click', (e) => {
-    const btn = e.target.closest('.w11-filter-btn');
-    if (!btn) return;
-    w11FilterBar.querySelectorAll('.w11-filter-btn').forEach((b) => b.classList.remove('is-active'));
-    btn.classList.add('is-active');
-    renderW11(btn.dataset.tech);
-  });
-
-  renderW11('All');
-})();
-
-/* =========================================
-   W12: COUNTER WITH HISTORY & SHOPPING CART
-   ========================================= */
-(() => {
-  // 1. Counter with History (last 5 + Undo)
-  const countDisplay = document.querySelector('#w12-count-display');
-  const historyText = document.querySelector('#w12-history-text');
-  const incBtn = document.querySelector('#w12-inc-btn');
-  const decBtn = document.querySelector('#w12-dec-btn');
-  const resetBtn = document.querySelector('#w12-reset-btn');
-  const undoBtn = document.querySelector('#w12-undo-btn');
+  // 1. Counter with Undo History (displays last 5 values)
+  const countDisplay = document.querySelector('#counter-display');
+  const historyText = document.querySelector('#counter-history');
+  const incBtn = document.querySelector('#counter-inc-btn');
+  const decBtn = document.querySelector('#counter-dec-btn');
+  const resetBtn = document.querySelector('#counter-reset-btn');
+  const undoBtn = document.querySelector('#counter-undo-btn');
 
   if (countDisplay && historyText && incBtn && decBtn && resetBtn && undoBtn) {
-    let w12Count = 0;
-    let w12History = [0];
+    let count = 0;
+    let history = [0];
 
     const syncCounter = () => {
-      countDisplay.textContent = String(w12Count);
-      historyText.textContent = `[${w12History.slice(-5).join(', ')}]`;
-      undoBtn.disabled = w12History.length <= 1;
+      countDisplay.textContent = String(count);
+      historyText.textContent = `[${history.slice(-5).join(', ')}]`;
+      undoBtn.disabled = history.length <= 1;
     };
 
-    const pushCount = (next) => {
-      w12Count = next;
-      w12History = [...w12History, next];
+    const pushValue = (nextValue) => {
+      count = nextValue;
+      history = [...history, nextValue];
       syncCounter();
     };
 
-    incBtn.addEventListener('click', () => pushCount(w12Count + 1));
-    decBtn.addEventListener('click', () => pushCount(w12Count - 1));
-    resetBtn.addEventListener('click', () => w12Count !== 0 && pushCount(0));
+    incBtn.addEventListener('click', () => pushValue(count + 1));
+    decBtn.addEventListener('click', () => pushValue(count - 1));
+    resetBtn.addEventListener('click', () => {
+      if (count !== 0) pushValue(0);
+    });
     undoBtn.addEventListener('click', () => {
-      if (w12History.length <= 1) return;
-      w12Count = w12History[w12History.length - 2];
-      w12History = w12History.slice(0, -1);
+      if (history.length <= 1) return;
+      count = history[history.length - 2];
+      history = history.slice(0, -1);
       syncCounter();
     });
 
     syncCounter();
   }
 
-  // 2. Live Word Count Textarea
-  const wordArea = document.querySelector('#w12-word-textarea');
-  const wordStats = document.querySelector('#w12-word-stats');
+  // 2. Live Word & Character Counter (ignores standalone punctuation)
+  const wordArea = document.querySelector('#word-textarea');
+  const wordStats = document.querySelector('#word-stats');
+
   if (wordArea && wordStats) {
     wordArea.addEventListener('input', () => {
-      const val = wordArea.value;
-      const words = val.trim() === '' ? 0 : val.trim().split(/\s+/).length;
-      wordStats.textContent = `Words: ${words} · Characters: ${val.length}`;
+      const value = wordArea.value;
+      const matches = value.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu);
+      const wordCount = matches ? matches.length : 0;
+      wordStats.textContent = `Words: ${wordCount} · Characters: ${value.length}`;
     });
   }
 
-  // 3. Interactive Shopping Cart
-  const prodList = document.querySelector('#w12-product-list');
-  const cartList = document.querySelector('#w12-cart-items');
-  const emptyCart = document.querySelector('#w12-empty-cart');
-  const cartCount = document.querySelector('#w12-cart-count');
-  const cartTotal = document.querySelector('#w12-cart-total');
+  // 3. Interactive Shopping Cart (starts empty & persists in localStorage)
+  const CART_KEY = 'edward_portfolio_cart';
+  const productListEl = document.querySelector('#product-list');
+  const cartListEl = document.querySelector('#cart-items');
+  const emptyCartEl = document.querySelector('#empty-cart-msg');
+  const cartCountEl = document.querySelector('#cart-count');
+  const cartTotalEl = document.querySelector('#cart-total');
 
-  if (prodList && cartList && emptyCart && cartCount && cartTotal) {
-    const thumb = (label, bg) =>
-      `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="280" height="120"><rect width="280" height="120" fill="${bg}"/><text x="140" y="65" text-anchor="middle" fill="#fff" font-family="sans-serif" font-size="15" font-weight="bold">${label}</text></svg>`)}`;
+  if (!productListEl || !cartListEl || !emptyCartEl || !cartCountEl || !cartTotalEl) return;
 
-    const w12Products = [
-      { id: 1, name: 'Wireless Earbuds', price: 89000, img: thumb('Wireless Earbuds', '#15803d') },
-      { id: 2, name: '75% Mech Keyboard', price: 129000, img: thumb('75% Keyboard', '#0f766e') },
-      { id: 3, name: 'USB-C 7-in-1 Hub', price: 45000, img: thumb('USB-C Hub', '#1e293b') },
-      { id: 4, name: 'Laptop Stand', price: 32000, img: thumb('Laptop Stand', '#047857') },
-      { id: 5, name: 'Gachon Hoodie', price: 54000, img: thumb('Gachon Hoodie', '#166534') }
-    ];
+  const createThumbnail = (label, fill) =>
+    `data:image/svg+xml;utf8,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="280" height="120" viewBox="0 0 280 120"><rect width="280" height="120" fill="${fill}"/><text x="140" y="66" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-size="15" font-weight="700">${label}</text></svg>`
+    )}`;
 
-    let w12Cart = [{ id: 1, name: 'Wireless Earbuds', price: 89000, qty: 1 }];
+  const catalog = [
+    { id: 1, name: 'Wireless Earbuds', price: 89000, img: createThumbnail('Wireless Earbuds', '#15803d') },
+    { id: 2, name: '75% Mechanical Keyboard', price: 129000, img: createThumbnail('75% Keyboard', '#0f766e') },
+    { id: 3, name: 'USB-C 7-in-1 Hub', price: 45000, img: createThumbnail('USB-C Hub', '#1e293b') },
+    { id: 4, name: 'Aluminum Laptop Stand', price: 32000, img: createThumbnail('Laptop Stand', '#047857') },
+    { id: 5, name: 'Gachon Campus Hoodie', price: 54000, img: createThumbnail('Gachon Hoodie', '#166534') }
+  ];
 
-    const renderProds = () => {
-      prodList.innerHTML = '';
-      w12Products.forEach((p) => {
-        const el = document.createElement('article');
-        el.className = 'w12-prod-card';
-        el.innerHTML = `
-          <div>
-            <img src="${p.img}" width="280" height="120" alt="${p.name}" loading="lazy" class="w12-prod-img">
-            <h4>${p.name}</h4>
-            <p class="w12-prod-price">${p.price.toLocaleString()}원</p>
-          </div>
-          <button type="button" class="add-btn" data-add="${p.id}">+ Add</button>
-        `;
-        prodList.appendChild(el);
-      });
-    };
+  function loadSavedCart() {
+    return readStorageArray(CART_KEY)
+      .map((savedItem) => {
+        if (!savedItem || !Number.isInteger(savedItem.qty) || savedItem.qty <= 0) return null;
+        const product = catalog.find((item) => item.id === Number(savedItem.id));
+        if (!product) return null;
+        return { id: product.id, name: product.name, price: product.price, qty: savedItem.qty };
+      })
+      .filter(Boolean);
+  }
 
-    const renderCart = () => {
-      cartList.innerHTML = '';
-      emptyCart.style.display = w12Cart.length === 0 ? 'block' : 'none';
-      w12Cart.forEach((item) => {
-        const li = document.createElement('li');
-        li.className = 'task-item';
-        li.innerHTML = `
-          <div>
-            <strong>${item.name}</strong>
-            <div style="font-size: 0.82rem; color: var(--subtext);">${(item.price * item.qty).toLocaleString()}원</div>
-          </div>
-          <div class="w12-qty-group">
-            <button type="button" class="w12-qty-btn" data-delta="-1" data-id="${item.id}" aria-label="Decrease quantity">-</button>
-            <span><strong>${item.qty}</strong></span>
-            <button type="button" class="w12-qty-btn" data-delta="1" data-id="${item.id}" aria-label="Increase quantity">+</button>
-            <button type="button" class="del-btn" data-rem="${item.id}">✕</button>
-          </div>
-        `;
-        cartList.appendChild(li);
-      });
-      cartCount.textContent = String(w12Cart.reduce((s, i) => s + i.qty, 0));
-      cartTotal.textContent = `${w12Cart.reduce((s, i) => s + i.price * i.qty, 0).toLocaleString()}원`;
-    };
+  function saveCart(items) {
+    const compact = items.map(({ id, qty }) => ({ id, qty }));
+    writeStorage(CART_KEY, compact);
+  }
 
-    prodList.addEventListener('click', (e) => {
-      const id = Number(e.target.dataset.add);
-      if (!id) return;
-      const p = w12Products.find((x) => x.id === id);
-      w12Cart = w12Cart.some((i) => i.id === id)
-        ? w12Cart.map((i) => (i.id === id ? { ...i, qty: i.qty + 1 } : i))
-        : [...w12Cart, { id: p.id, name: p.name, price: p.price, qty: 1 }];
-      renderCart();
+  let cart = loadSavedCart();
+
+  function renderCatalog() {
+    productListEl.textContent = '';
+    catalog.forEach((product) => {
+      const card = document.createElement('article');
+      card.className = 'product-card';
+
+      const img = document.createElement('img');
+      img.src = product.img;
+      img.width = 280;
+      img.height = 120;
+      img.alt = product.name;
+      img.loading = 'lazy';
+      img.className = 'product-img';
+
+      const title = document.createElement('h4');
+      title.textContent = product.name;
+
+      const price = document.createElement('p');
+      price.className = 'product-price';
+      price.textContent = `${product.price.toLocaleString()}원`;
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'btn-primary btn-compact';
+      addBtn.dataset.addId = String(product.id);
+      addBtn.textContent = '+ Add to Cart';
+
+      card.append(img, title, price, addBtn);
+      productListEl.appendChild(card);
+    });
+  }
+
+  function renderCart() {
+    cartListEl.textContent = '';
+    emptyCartEl.style.display = cart.length === 0 ? 'block' : 'none';
+
+    cart.forEach((item) => {
+      const li = document.createElement('li');
+      li.className = 'list-item';
+
+      const info = document.createElement('div');
+      info.className = 'list-item-text';
+
+      const nameEl = document.createElement('strong');
+      nameEl.textContent = item.name;
+
+      const subtotalEl = document.createElement('span');
+      subtotalEl.className = 'list-item-sub';
+      subtotalEl.textContent = `${(item.price * item.qty).toLocaleString()}원`;
+
+      info.append(nameEl, subtotalEl);
+
+      const controls = document.createElement('div');
+      controls.className = 'qty-controls';
+
+      const decBtn = document.createElement('button');
+      decBtn.type = 'button';
+      decBtn.className = 'qty-btn';
+      decBtn.dataset.delta = '-1';
+      decBtn.dataset.itemId = String(item.id);
+      decBtn.setAttribute('aria-label', `Decrease quantity of ${item.name}`);
+      decBtn.textContent = '-';
+
+      const qtyText = document.createElement('strong');
+      qtyText.textContent = String(item.qty);
+
+      const incBtn = document.createElement('button');
+      incBtn.type = 'button';
+      incBtn.className = 'qty-btn';
+      incBtn.dataset.delta = '1';
+      incBtn.dataset.itemId = String(item.id);
+      incBtn.setAttribute('aria-label', `Increase quantity of ${item.name}`);
+      incBtn.textContent = '+';
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'del-btn';
+      removeBtn.dataset.removeId = String(item.id);
+      removeBtn.setAttribute('aria-label', `Remove ${item.name} from cart`);
+      removeBtn.textContent = '✕';
+
+      controls.append(decBtn, qtyText, incBtn, removeBtn);
+      li.append(info, controls);
+      cartListEl.appendChild(li);
     });
 
-    cartList.addEventListener('click', (e) => {
-      const rem = Number(e.target.dataset.rem);
-      if (rem) {
-        w12Cart = w12Cart.filter((i) => i.id !== rem);
-        renderCart();
+    const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+    const totalPrice = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+    cartCountEl.textContent = String(totalItems);
+    cartTotalEl.textContent = `${totalPrice.toLocaleString()}원`;
+  }
+
+  productListEl.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-add-id]');
+    if (!btn) return;
+
+    const id = Number(btn.dataset.addId);
+    const product = catalog.find((item) => item.id === id);
+    if (!product) return;
+
+    cart = cart.some((item) => item.id === id)
+      ? cart.map((item) => (item.id === id ? { ...item, qty: item.qty + 1 } : item))
+      : [...cart, { id: product.id, name: product.name, price: product.price, qty: 1 }];
+
+    saveCart(cart);
+    renderCart();
+  });
+
+  cartListEl.addEventListener('click', (event) => {
+    const removeBtn = event.target.closest('[data-remove-id]');
+    if (removeBtn) {
+      const removeId = Number(removeBtn.dataset.removeId);
+      cart = cart.filter((item) => item.id !== removeId);
+      saveCart(cart);
+      renderCart();
+      return;
+    }
+
+    const qtyBtn = event.target.closest('[data-delta]');
+    if (qtyBtn) {
+      const id = Number(qtyBtn.dataset.itemId);
+      const delta = Number(qtyBtn.dataset.delta);
+      cart = cart
+        .map((item) => (item.id === id ? { ...item, qty: item.qty + delta } : item))
+        .filter((item) => item.qty > 0);
+      saveCart(cart);
+      renderCart();
+    }
+  });
+
+  renderCatalog();
+  renderCart();
+})();
+
+/* ==========================================================================
+   MODULE 7: CONTACT FORM & REAL-TIME STUDENT REGISTRATION VALIDATION
+   ========================================================================== */
+(() => {
+  const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+  // Direct Contact Form
+  const contactForm = document.querySelector('#contact-form');
+  const contactFeedback = document.querySelector('#contact-feedback');
+  const contactName = document.querySelector('#contact-name');
+  const contactEmail = document.querySelector('#contact-email');
+  const contactSubject = document.querySelector('#contact-subject');
+  const contactMessage = document.querySelector('#contact-message');
+
+  if (contactForm && contactFeedback && contactName && contactEmail && contactSubject && contactMessage) {
+    const contactInputs = [contactName, contactEmail, contactSubject, contactMessage];
+
+    function validateContactFields() {
+      const nameVal = contactName.value.trim();
+      if (!nameVal) {
+        contactName.setCustomValidity('Full name is required.');
+      } else if (nameVal.length < 2) {
+        contactName.setCustomValidity('Full name must be at least 2 characters.');
+      } else {
+        contactName.setCustomValidity('');
+      }
+
+      const emailVal = contactEmail.value.trim();
+      if (!emailVal) {
+        contactEmail.setCustomValidity('Email address is required.');
+      } else if (!EMAIL_REGEX.test(emailVal)) {
+        contactEmail.setCustomValidity('Enter a valid email address (e.g. name@gachon.ac.kr).');
+      } else {
+        contactEmail.setCustomValidity('');
+      }
+
+      const subjectVal = contactSubject.value.trim();
+      if (!subjectVal) {
+        contactSubject.setCustomValidity('Subject is required.');
+      } else if (subjectVal.length < 3) {
+        contactSubject.setCustomValidity('Subject must be at least 3 characters.');
+      } else {
+        contactSubject.setCustomValidity('');
+      }
+
+      const messageVal = contactMessage.value.trim();
+      if (!messageVal) {
+        contactMessage.setCustomValidity('Message is required.');
+      } else if (messageVal.length < 10) {
+        contactMessage.setCustomValidity('Message must be at least 10 characters.');
+      } else {
+        contactMessage.setCustomValidity('');
+      }
+    }
+
+    contactInputs.forEach((input) => {
+      input.addEventListener('input', () => {
+        input.setCustomValidity('');
+      });
+    });
+
+    contactForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      validateContactFields();
+      contactForm.classList.add('was-validated');
+
+      if (!contactForm.checkValidity()) {
+        contactFeedback.classList.add('is-error');
+        contactFeedback.textContent = 'Please complete all required fields with valid formats.';
+        contactForm.reportValidity();
         return;
       }
-      const id = Number(e.target.dataset.id);
-      const delta = Number(e.target.dataset.delta);
-      if (id && delta) {
-        w12Cart = w12Cart.map((i) => (i.id === id ? { ...i, qty: i.qty + delta } : i)).filter((i) => i.qty > 0);
-        renderCart();
+
+      contactFeedback.classList.remove('is-error');
+      contactFeedback.textContent = '✓ Message validated and ready to send.';
+      contactForm.reset();
+      contactInputs.forEach((input) => input.setCustomValidity(''));
+      contactForm.classList.remove('was-validated');
+    });
+  }
+
+  // Student Portal Registration Form (Real-time Validation + Polite ARIA Feedback)
+  const regForm = document.querySelector('#portal-reg-form');
+  const submitBtn = document.querySelector('#reg-submit-btn');
+  const successBox = document.querySelector('#reg-success-box');
+  const successText = document.querySelector('#reg-success-text');
+
+  if (!regForm || !submitBtn || !successBox || !successText) return;
+
+  const fields = {
+    name: {
+      input: document.querySelector('#reg-name'),
+      error: document.querySelector('#reg-err-name'),
+      touched: false,
+      getError(value) {
+        const trimmed = value.trim();
+        if (!trimmed) return 'Full name is required.';
+        if (trimmed.length < 2) return 'Full name must be at least 2 characters.';
+        return '';
       }
+    },
+    sid: {
+      input: document.querySelector('#reg-sid'),
+      error: document.querySelector('#reg-err-sid'),
+      touched: false,
+      getError(value) {
+        if (!value.trim()) return 'Student ID is required.';
+        if (!/^\d{9}$/.test(value)) return 'Enter exactly 9 numeric digits (e.g. 202637542).';
+        return '';
+      }
+    },
+    email: {
+      input: document.querySelector('#reg-email'),
+      error: document.querySelector('#reg-err-email'),
+      touched: false,
+      getError(value) {
+        const trimmed = value.trim();
+        if (!trimmed) return 'Email address is required.';
+        if (!EMAIL_REGEX.test(trimmed)) return 'Enter a valid email address (e.g. edward@gachon.ac.kr).';
+        return '';
+      }
+    },
+    pw: {
+      input: document.querySelector('#reg-pw'),
+      error: document.querySelector('#reg-err-pw'),
+      touched: false,
+      getError(value) {
+        const trimmed = value.trim();
+        if (!trimmed) return 'Password is required.';
+        if (trimmed.length < 8) return 'Password must be at least 8 non-space characters.';
+        return '';
+      }
+    },
+    pw2: {
+      input: document.querySelector('#reg-pw2'),
+      error: document.querySelector('#reg-err-pw2'),
+      touched: false,
+      getError(value) {
+        if (!value.trim()) return 'Please confirm your password.';
+        if (value !== fields.pw.input.value) return 'Passwords do not match.';
+        return '';
+      }
+    }
+  };
+
+  function validateField(key, forceShowError = false) {
+    const field = fields[key];
+    const errorMessage = field.getError(field.input.value);
+    field.input.setCustomValidity(errorMessage);
+
+    if (!errorMessage) {
+      field.input.setAttribute('aria-invalid', 'false');
+      field.error.textContent = '';
+      return true;
+    }
+
+    if (forceShowError || field.touched) {
+      field.input.setAttribute('aria-invalid', 'true');
+      field.error.textContent = errorMessage;
+    } else {
+      field.input.removeAttribute('aria-invalid');
+      field.error.textContent = '';
+    }
+
+    return false;
+  }
+
+  function syncSubmitState() {
+    submitBtn.disabled = !regForm.checkValidity();
+  }
+
+  Object.keys(fields).forEach((key) => {
+    const field = fields[key];
+
+    field.input.addEventListener('input', () => {
+      successBox.hidden = true;
+      validateField(key, false);
+
+      if (key === 'pw' && fields.pw2.input.value.length > 0) {
+        fields.pw2.touched = true;
+        validateField('pw2', true);
+      }
+
+      syncSubmitState();
     });
 
-    renderProds();
-    renderCart();
-  }
+    field.input.addEventListener('blur', () => {
+      field.touched = true;
+      validateField(key, true);
+      syncSubmitState();
+    });
+  });
+
+  regForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+
+    const allValid = Object.keys(fields)
+      .map((key) => {
+        fields[key].touched = true;
+        return validateField(key, true);
+      })
+      .every(Boolean);
+
+    if (allValid) {
+      successText.textContent = `Registered ${fields.name.input.value.trim()} (${fields.sid.input.value.trim()}) with ${fields.email.input.value.trim()}.`;
+      successBox.hidden = false;
+
+      regForm.reset();
+      Object.values(fields).forEach((field) => {
+        field.touched = false;
+        field.input.removeAttribute('aria-invalid');
+        field.input.setCustomValidity('');
+        field.error.textContent = '';
+      });
+      submitBtn.disabled = true;
+    } else {
+      successBox.hidden = true;
+    }
+  });
 })();

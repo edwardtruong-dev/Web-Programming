@@ -2,508 +2,533 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>TRUONG PHAT THUAN (Edward) - Portfolio</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Personal web portfolio of Truong Phat Thuan (Edward), Computer Engineering student at Gachon University International College.">
+  <title>Truong Phat Thuan (Edward) — Computer Engineering &amp; Web Portfolio</title>
   <link rel="stylesheet" href="./style.css">
   <script src="./script.js" defer></script>
 </head>
 <body>
 
-  <!-- W7-E3/HW: SKIP NAVIGATION LINK (WCAG 2.1 LEVEL A) -->
+  <!-- Skip navigation for keyboard and screen reader users -->
   <a href="#main-content" class="skip-link">Skip to main content</a>
 
-  <!-- NAVIGATION -->
-  <header>
-    <nav aria-label="Main navigation">
+  <!-- Primary Site Navigation -->
+  <header class="site-header">
+    <nav class="navbar" aria-label="Primary navigation">
       <div class="nav-brand">
-        <div class="logo">EDWARD</div>
-        <!-- Theme Toggle (Từ E2) -->
-        <button type="button" class="theme-toggle" id="theme-btn" aria-label="Toggle color theme">
-          <span id="theme-icon" aria-hidden="true">🌙</span> <span id="theme-text">Dark Mode</span>
+        <a href="#about" class="brand-logo">EDWARD<span>.DEV</span></a>
+        <button
+          type="button"
+          class="theme-toggle"
+          id="theme-btn"
+          aria-label="Switch color theme"
+          aria-pressed="false"
+        >
+          <span id="theme-icon" aria-hidden="true">🌙</span>
+          <span id="theme-text">Dark</span>
         </button>
       </div>
-      <div class="nav-links">
-        <a href="#about">About</a>
-        <a href="#skills">Skills</a>
-        <a href="#contact">Contact</a>
-        <a href="#registration">Registration</a>
-        <a href="#tasks">Task Manager</a>
-        <a href="#jokes">Joke Fetcher</a>
-        <a href="#gallery">Projects</a>
-        <a href="#react-lab">React Lab</a>
-        <a href="#audits">Weeks 7–9 Labs</a>
-      </div>
+
+      <button
+        type="button"
+        class="nav-toggle"
+        id="nav-toggle"
+        aria-label="Toggle navigation menu"
+        aria-expanded="false"
+        aria-controls="nav-menu"
+      >
+        <span class="nav-toggle-bar" aria-hidden="true"></span>
+        <span class="nav-toggle-bar" aria-hidden="true"></span>
+        <span class="nav-toggle-bar" aria-hidden="true"></span>
+      </button>
+
+      <ul class="nav-links" id="nav-menu">
+        <li><a href="#about">About</a></li>
+        <li><a href="#skills">Skills</a></li>
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#lab">Lab</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
     </nav>
   </header>
 
   <main id="main-content" tabindex="-1">
 
-  <!-- HERO SECTION -->
-  <section class="hero" id="about">
-    <!-- Avatar (Từ E2) -->
-    <div class="avatar">👨‍💻</div>
-    <h1>TRUONG PHAT THUAN</h1>
-    <div class="role">(EdwardTruong)</div>
-    <p>Computer Engineering student at Gachon University International College, focusing on modern CSS architecture, responsive design, and systems engineering.</p>
-  </section>
-
-  <!-- SKILLS SECTION + LIVE SEARCH (Từ E7 & E4) -->
-  <section class="section-container" id="skills">
-    <h2 class="sticky-h2">Technical Domains</h2>
-    
-    <!-- Live Search Input (Từ E4) -->
-    <input id="domain-search" class="search-box" type="text" placeholder="Search technical domains (e.g. Flexbox, Logic)...">
-    
-    <div class="grid" id="domain-grid">
-      <!-- Thêm thuộc tính data-name để phục vụ cho Live Search -->
-      <div class="card domain-card" data-icon="🌐" data-name="Web & Layouts">
-        <h3 class="card-title">Web & Layouts</h3>
-        <p class="card-desc">Advanced CSS layouts, Flexbox mechanics, 2D Grid systems, and clean HTML5 semantics.</p>
-      </div>
-      <div class="card domain-card" data-icon="💻" data-name="Computer Engineering">
-        <h3 class="card-title">Computer Engineering</h3>
-        <p class="card-desc">Foundations in computer architecture, hardware-software integration, and system optimization.</p>
-      </div>
-      <div class="card domain-card" data-icon="⚡" data-name="Software & Logic">
-        <h3 class="card-title">Software & Logic</h3>
-        <p class="card-desc">Clean coding methodologies, algorithmic thinking, and modern responsive UI development.</p>
-      </div>
-    </div>
-    <p id="no-results" class="empty-msg" style="margin-top: 20px; font-size: 16px;">No technical domains found matching your search.</p>
-  </section>
-
-  <!-- =========================================
-       W6-MON: CONTACT FORM & REGISTRATION LINK
-       ========================================= -->
-  <section class="section-container" id="contact">
-    <h2 class="sticky-h2">Contact &amp; Student Portal</h2>
-
-    <div class="contact-layout">
-      <!-- Homework: Contact Form với HTML5 Validation -->
-      <div class="contact-wrapper">
-        <h3>Get In Touch</h3>
-        <p class="contact-subtitle">Send a message regarding projects, coursework, or collaboration.</p>
-
-        <form id="contact-form" class="styled-form" novalidate>
-          <div class="form-group">
-            <label for="contact-name">Full Name <span class="req">*</span></label>
-            <input
-              type="text"
-              id="contact-name"
-              name="name"
-              class="form-control"
-              placeholder="e.g. Truong Phat Thuan"
-              required
-              minlength="2"
-              maxlength="50"
-            >
-          </div>
-
-          <div class="form-group">
-            <label for="contact-email">Email Address <span class="req">*</span></label>
-            <input
-              type="email"
-              id="contact-email"
-              name="email"
-              class="form-control"
-              placeholder="e.g. edward@gachon.ac.kr"
-              required
-            >
-          </div>
-
-          <div class="form-group">
-            <label for="contact-subject">Subject <span class="req">*</span></label>
-            <input
-              type="text"
-              id="contact-subject"
-              name="subject"
-              class="form-control"
-              placeholder="e.g. Web Programming Inquiry"
-              required
-              minlength="3"
-              maxlength="100"
-            >
-          </div>
-
-          <div class="form-group">
-            <label for="contact-message">Message <span class="req">*</span></label>
-            <textarea
-              id="contact-message"
-              name="message"
-              class="form-control"
-              rows="4"
-              placeholder="Write your message here (at least 10 characters)..."
-              required
-              minlength="10"
-              maxlength="500"
-            ></textarea>
-          </div>
-
-          <button type="submit" class="add-btn form-submit-btn">Send Message</button>
-          <p id="contact-feedback" class="form-feedback" aria-live="polite"></p>
-        </form>
-      </div>
-
-      <!-- Live Demo Link Card dẫn tới week6/registration-form.html -->
-      <a href="week6/registration-form.html" class="card portal-card" data-icon="🎓">
-        <h3>Student Registration Form</h3>
-        <p>Week 6 Live Demo: Gachon University student registration form with <code>&lt;fieldset&gt;</code>, <code>&lt;legend&gt;</code>, and 9-digit Student ID pattern validation.</p>
-        <span class="portal-cta">Open Registration Form →</span>
-      </a>
-    </div>
-  </section>
-
-  <!-- TASK MANAGER SECTION (Từ E3) -->
-  <section class="section-container" id="tasks" style="padding-top: 0;">
-    <div class="task-manager-wrapper">
-      <h3>Personal Task Manager</h3>
-      <div class="add-row">
-        <input id="todo-input" class="task-input" type="text" placeholder="Add a new Gachon task...">
-        <button id="add-btn" class="add-btn">+ Add</button>
-      </div>
-      <ul id="todo-list" class="task-list"></ul>
-      <p id="empty-todo-msg" class="empty-msg">No tasks yet! Add one above.</p>
-    </div>
-  </section>
-
- <!-- =========================================
-       W6-FRI: JOKE FETCHER (Fetch API + Async/Await)
-       ========================================= -->
-  <section class="section-container" id="jokes">
-    <h2 class="sticky-h2">Random Joke Fetcher</h2>
-
-    <div class="joke-wrapper">
-      <h3>Developer Humor Generator</h3>
-      <p class="joke-subtitle">Powered by Fetch API &amp; Async/Await</p>
-
-      <div class="joke-controls">
-        <button id="load-joke-btn" class="add-btn" onclick="loadJoke()">Load a Joke</button>
-        <button id="save-fav-btn" class="fav-btn" disabled>★ Save Favourite</button>
-      </div>
-
-      <!-- Challenge: Loading Spinner & Status -->
-      <div id="joke-status-row" class="joke-status-row" aria-live="polite">
-        <span id="joke-spinner" class="spinner" hidden></span>
-        <span id="joke-status" class="joke-status-text">Click "Load a Joke" to fetch from the internet.</span>
-      </div>
-
-      <!-- Required: Separate elements for Setup & Punchline -->
-      <div id="joke-card" class="joke-display" hidden>
-        <p id="joke-setup" class="joke-setup"></p>
-        <p id="joke-punchline" class="joke-punchline"></p>
-      </div>
-
-      <!-- Extra Credit: Saved Favourites (localStorage) -->
-      <div class="fav-section">
-        <h4>Saved Favourites</h4>
-        <ul id="fav-joke-list" class="task-list"></ul>
-        <p id="empty-fav-msg" class="empty-msg">No favourite jokes saved yet.</p>
-      </div>
-    </div>
-
-    <!-- Link mở file bài tập độc lập week6/joke-fetcher.html -->
-    <div style="max-width: 650px; margin: 24px auto 0;">
-      <a class="card portal-card task-card" href="week6/joke-fetcher.html" data-icon="😂">
-        <h3>Week 6 Lab: Standalone Joke Fetcher</h3>
-        <p>Open <code>week6/joke-fetcher.html</code> — standalone centered card version with Fetch API, spinner, error handling, and localStorage favourites.</p>
-        <span class="portal-cta">Open week6/joke-fetcher.html →</span>
-      </a>
-    </div>
-  </section>
-
-  <!-- =========================================
-       W6-FRI: JS FORM VALIDATION & ARIA REGISTRATION
-       ========================================= -->
-  <section class="section-container" id="registration">
-    <h2 class="sticky-h2">Student Portal Registration (JS Validation)</h2>
-
-    <div class="w6fri-reg-wrapper">
-      <h3>Create Student Account</h3>
-      <p class="contact-subtitle">Real-time input validation, ARIA alerts, and <code>setCustomValidity()</code> password confirmation.</p>
-
-      <form id="w6fri-reg-form" class="styled-form" novalidate>
-        <fieldset class="reg-fieldset">
-          <legend>Student Info</legend>
-
-          <div class="form-group">
-            <label for="w6fri-sname">Full Name <span class="req">*</span></label>
-            <input
-              type="text"
-              id="w6fri-sname"
-              name="sname"
-              class="form-control w6fri-input"
-              placeholder="e.g. Truong Phat Thuan"
-              required
-              minlength="2"
-              maxlength="50"
-              aria-describedby="w6fri-err-sname"
-            >
-            <span class="w6fri-error" id="w6fri-err-sname" role="alert"></span>
-          </div>
-
-          <div class="form-group">
-            <label for="w6fri-sid">Student ID (9 digits) <span class="req">*</span></label>
-            <input
-              type="text"
-              id="w6fri-sid"
-              name="sid"
-              class="form-control w6fri-input"
-              placeholder="e.g. 202431234"
-              inputmode="numeric"
-              required
-              pattern="\d{9}"
-              aria-describedby="w6fri-err-sid"
-            >
-            <span class="w6fri-error" id="w6fri-err-sid" role="alert"></span>
-          </div>
-
-          <div class="form-group">
-            <label for="w6fri-semail">Gachon Email <span class="req">*</span></label>
-            <input
-              type="email"
-              id="w6fri-semail"
-              name="semail"
-              class="form-control w6fri-input"
-              placeholder="e.g. edward@gachon.ac.kr"
-              required
-              aria-describedby="w6fri-err-semail"
-            >
-            <span class="w6fri-error" id="w6fri-err-semail" role="alert"></span>
-          </div>
-        </fieldset>
-
-        <fieldset class="reg-fieldset">
-          <legend>Security Credentials</legend>
-
-          <div class="form-group">
-            <label for="w6fri-pw">Password (min 8 chars) <span class="req">*</span></label>
-            <input
-              type="password"
-              id="w6fri-pw"
-              name="pw"
-              class="form-control w6fri-input"
-              placeholder="Minimum 8 characters"
-              required
-              minlength="8"
-              aria-describedby="w6fri-err-pw"
-            >
-            <span class="w6fri-error" id="w6fri-err-pw" role="alert"></span>
-          </div>
-
-          <div class="form-group">
-            <label for="w6fri-pw2">Confirm Password <span class="req">*</span></label>
-            <input
-              type="password"
-              id="w6fri-pw2"
-              name="pw2"
-              class="form-control w6fri-input"
-              placeholder="Re-enter password"
-              required
-              aria-describedby="w6fri-err-pw2"
-            >
-            <span class="w6fri-error" id="w6fri-err-pw2" role="alert"></span>
-          </div>
-        </fieldset>
-
-        <button type="submit" id="w6fri-submit-btn" class="add-btn form-submit-btn w6fri-submit" disabled>
-          Register Student
-        </button>
-
-        <div id="w6fri-success-box" class="w6fri-success-box" role="status" aria-live="polite" hidden>
-          <strong>✓ Student Registration Completed!</strong>
-          <span id="w6fri-success-text"></span>
-        </div>
-      </form>
-    </div>
-  </section>
-
-  <!-- =========================================
-       W11: PORTFOLIO GALLERY & TECH FILTER (PROPS)
-       ========================================= -->
-  <section class="section-container" id="gallery">
-    <h2 class="sticky-h2">Portfolio Gallery (Week 11 React Props)</h2>
-
-    <!-- FilterBar theo công nghệ (Week 11 Homework) -->
-    <div class="w11-filter-bar" id="w11-filter-bar" role="group" aria-label="Filter projects by technology">
-      <button type="button" class="w11-filter-btn is-active" data-tech="All">All</button>
-      <button type="button" class="w11-filter-btn" data-tech="React">React</button>
-      <button type="button" class="w11-filter-btn" data-tech="Node">Node</button>
-      <button type="button" class="w11-filter-btn" data-tech="CSS">CSS</button>
-      <button type="button" class="w11-filter-btn" data-tech="HTML/JS">HTML/JS</button>
-    </div>
-
-    <!-- ProjectList render động qua JS -->
-    <div class="grid" id="w11-project-grid"></div>
-
-    <!-- Liên kết mở trực tiếp 2 file bài tập lẻ Tuần 11 -->
-    <div class="w11-demo-links">
-      <a class="card portal-card" href="./Week11/E1_ProductCard.html" data-icon="🏷️">
-        <h3>Week 11 E1: React ProductCard</h3>
-        <p>Code Challenge: Reusable <code>ProductCard</code> component with KRW price, star rating, and Out of Stock badge.</p>
-        <span class="portal-cta">Open Week11/E1_ProductCard.html →</span>
-      </a>
-      <a class="card portal-card" href="./Week11/E2_Portfolio_Gallery.html" data-icon="⚛️">
-        <h3>Week 11 E2: React Portfolio Gallery</h3>
-        <p>Homework: Full React app composing <code>FilterBar</code>, <code>ProjectList</code>, and <code>ProjectCard</code>.</p>
-        <span class="portal-cta">Open Week11/E2_Portfolio_Gallery.html →</span>
-      </a>
-    </div>
-  </section>
-
-  <!-- =========================================
-       W12: INTERACTIVE STATE LAB (COUNTER + CART)
-       ========================================= -->
-  <section class="section-container" id="react-lab">
-    <h2 class="sticky-h2">Interactive State Lab (Week 12 useState)</h2>
-
-    <div class="w12-lab-grid">
-      <!-- Code Challenge: Counter with History (last 5 + Undo) -->
-      <div class="w12-box">
-        <h3>Counter with History &amp; Undo</h3>
-        <p class="contact-subtitle">Tracks last 5 state values and supports immutable Undo.</p>
-        <div class="w12-count-val" id="w12-count-display" aria-live="polite">0</div>
-        <div class="w12-btn-row">
-          <button type="button" class="add-btn" id="w12-inc-btn">+1</button>
-          <button type="button" class="add-btn" id="w12-dec-btn">-1</button>
-          <button type="button" class="fav-btn" id="w12-reset-btn">Reset</button>
-          <button type="button" class="fav-btn" id="w12-undo-btn" disabled>Undo</button>
-        </div>
-        <div class="w12-history-bar">History (last 5): <strong id="w12-history-text">[0]</strong></div>
-      </div>
-
-      <!-- Practice: Live Word Count Textarea -->
-      <div class="w12-box">
-        <h3>Live Word Count Note</h3>
-        <p class="contact-subtitle">Real-time word and character counter.</p>
-        <textarea id="w12-word-textarea" class="form-control" rows="4" placeholder="Type notes here to count words live..."></textarea>
-        <p class="w12-word-stats" id="w12-word-stats" aria-live="polite">Words: 0 · Characters: 0</p>
-      </div>
-    </div>
-
-    <!-- Homework: Interactive Shopping Cart -->
-    <div class="w12-cart-layout">
-      <div class="w12-products" id="w12-product-list"></div>
-      <aside class="w12-cart-panel" aria-label="Shopping cart sidebar">
-        <h3>Cart Sidebar (<span id="w12-cart-count">0</span>)</h3>
-        <ul id="w12-cart-items" class="task-list"></ul>
-        <p id="w12-empty-cart" class="empty-msg">Your cart is empty.</p>
-        <div class="w12-cart-total">
-          <span>Total Price:</span>
-          <strong id="w12-cart-total">0원</strong>
-        </div>
-      </aside>
-    </div>
-
-    <!-- Liên kết mở trực tiếp 3 file bài tập lẻ Tuần 12 -->
-    <div class="grid" style="margin-top: 22px;">
-      <a class="card portal-card" href="./Week12/E1_CounterWithHistory.html" data-icon="⏪">
-        <h3>Week 12 E1: Counter + History</h3>
-        <p>Standalone React <code>useState</code> counter with 5-step history and Undo.</p>
-        <span class="portal-cta">Open Week12/E1_CounterWithHistory.html →</span>
-      </a>
-      <a class="card portal-card" href="./Week12/E2_Interactive_Shopping_Cart.html" data-icon="🛒">
-        <h3>Week 12 E2: Shopping Cart</h3>
-        <p>Standalone React <code>ShoppingCart</code> with immutable spread, map, and filter.</p>
-        <span class="portal-cta">Open Week12/E2_Interactive_Shopping_Cart.html →</span>
-      </a>
-      <a class="card portal-card" href="./Week12/E3_Live_Word_Counter.html" data-icon="✍️">
-        <h3>Week 12 E3: Live Word Counter</h3>
-        <p>Standalone React controlled <code>&lt;textarea&gt;</code> word counter.</p>
-        <span class="portal-cta">Open Week12/E3_Live_Word_Counter.html →</span>
-      </a>
-    </div>
-  </section>
-
-  <!-- =========================================
-       W7-9: ACCESSIBILITY, PERFORMANCE & DEPLOYMENT
-       ========================================= -->
-  <section class="section-container" id="audits">
-    <h2 class="sticky-h2">Weeks 7–9: Accessibility, Performance &amp; Deployment</h2>
-
-    <div class="w79-audit-grid">
-      <article class="w79-card">
-        <h3>Lighthouse Accessibility (Week 7) &amp; Performance (Week 8)</h3>
-        <p>Implemented top-of-body <code>.skip-link</code>, WCAG 2.1 AA contrast (&ge; 4.5:1), semantic <code>&lt;header&gt;</code>/<code>&lt;main&gt;</code>/<code>&lt;footer&gt;</code>, <code>&lt;script defer&gt;</code>, and explicit image dimensions.</p>
+    <!-- 1. Hero & About Section -->
+    <section class="hero" id="about" aria-labelledby="hero-heading">
+      <div class="hero-inner">
         <img
-          src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='440' height='145' viewBox='0 0 440 145'%3E%3Crect width='440' height='145' fill='%23051a0a' rx='8'/%3E%3Ctext x='220' y='62' text-anchor='middle' fill='%2334d399' font-family='sans-serif' font-size='24' font-weight='bold'%3EA11y: 82 → 100 | Perf: 78 → 98%3C/text%3E%3Ctext x='220' y='100' text-anchor='middle' fill='%23ecfdf5' font-family='sans-serif' font-size='13'%3EWCAG 2.1 Level AA · defer JS · Lazy Loading · GitHub Pages%3C/text%3E%3C/svg%3E"
-          width="440"
-          height="145"
-          alt="Lighthouse audit comparison showing Accessibility improved from 82 to 100 and Performance improved from 78 to 98"
-          loading="lazy"
-          class="w79-audit-img"
+          src="./avatar.jpg"
+          alt="Portrait photo of Truong Phat Thuan (Edward), Computer Engineering student at Gachon University"
+          width="128"
+          height="128"
+          fetchpriority="high"
+          class="hero-avatar"
         >
+        <p class="hero-eyebrow">Gachon University International College · Computer Engineering</p>
+        <h1 id="hero-heading">Truong Phat Thuan</h1>
+        <p class="hero-alias">Edward Truong · Computer Engineering Student</p>
+        <p class="hero-bio">
+          I am an undergraduate Computer Engineering student at Gachon University. I enjoy building clean,
+          fast, and accessible websites with HTML, CSS, JavaScript, and React while applying core concepts
+          from my computer systems courses.
+        </p>
+        <div class="hero-actions">
+          <a href="#projects" class="btn-primary">View Featured Projects</a>
+          <a href="#contact" class="btn-outline">Get In Touch</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Technical Domains & Live Search -->
+    <section class="section-container" id="skills" aria-labelledby="skills-heading">
+      <h2 class="sticky-h2" id="skills-heading">Technical Domains</h2>
+
+      <div class="search-wrapper">
+        <label for="domain-search" class="sr-only">Search technical domains and skills</label>
+        <input
+          id="domain-search"
+          class="search-box"
+          type="search"
+          placeholder="Filter domains or keywords (e.g. React, Accessibility, CSS, Systems)..."
+          autocomplete="off"
+        >
+      </div>
+
+      <div class="grid grid-3">
+        <article class="card domain-card" data-icon="🎨" data-name="Modern CSS & Responsive Layouts">
+          <h3 class="card-title">Modern CSS &amp; Responsive Layouts</h3>
+          <p class="card-desc">Building clean page layouts with CSS Variables, Flexbox, CSS Grid, Dark/Light themes, and responsive breakpoints for mobile and desktop.</p>
+        </article>
+
+        <article class="card domain-card" data-icon="⚡" data-name="JavaScript & Asynchronous APIs">
+          <h3 class="card-title">JavaScript &amp; Asynchronous APIs</h3>
+          <p class="card-desc">Writing ES6+ JavaScript for DOM manipulation, Fetch API requests with Async/Await error handling, and saving state in localStorage.</p>
+        </article>
+
+        <article class="card domain-card" data-icon="⚛️" data-name="React & Component State">
+          <h3 class="card-title">React &amp; Component State</h3>
+          <p class="card-desc">Breaking interfaces into reusable components using props, controlled form inputs, and immutable array/object updates with useState.</p>
+        </article>
+
+        <article class="card domain-card" data-icon="♿" data-name="Accessibility & Web Performance">
+          <h3 class="card-title">Accessibility &amp; Web Performance</h3>
+          <p class="card-desc">Improving usability with WCAG 2.1 AA color contrast, ARIA labels, keyboard navigation, deferred scripts, and lazy image loading.</p>
+        </article>
+
+        <article class="card domain-card" data-icon="💻" data-name="Computer Engineering & Systems">
+          <h3 class="card-title">Computer Engineering &amp; Systems</h3>
+          <p class="card-desc">Studying computer architecture, operating systems, data structures, and how software interacts with underlying hardware.</p>
+        </article>
+
+        <article class="card domain-card" data-icon="🌿" data-name="Git Workflows & Static Deployment">
+          <h3 class="card-title">Git Workflows &amp; Static Deployment</h3>
+          <p class="card-desc">Managing code with Git branches and clear commits, setting up custom 404 pages, and publishing static sites on GitHub Pages.</p>
+        </article>
+      </div>
+
+      <p id="no-results" class="empty-msg" role="status" aria-live="polite">
+        No technical domains match your search query.
+      </p>
+    </section>
+
+    <!-- 3. Featured Projects -->
+    <section class="section-container" id="projects" aria-labelledby="projects-heading">
+      <h2 class="sticky-h2" id="projects-heading">Featured Projects</h2>
+      <p class="section-intro">
+        Coursework projects and small front-end apps built this semester. Use the buttons below to filter by technology.
+      </p>
+
+      <div class="filter-bar" id="project-filter-bar" role="group" aria-label="Filter projects by technology">
+        <button type="button" class="filter-btn is-active" data-tech="All" aria-pressed="true">All</button>
+        <button type="button" class="filter-btn" data-tech="React" aria-pressed="false">React</button>
+        <button type="button" class="filter-btn" data-tech="Git" aria-pressed="false">Git</button>
+        <button type="button" class="filter-btn" data-tech="CSS" aria-pressed="false">CSS</button>
+        <button type="button" class="filter-btn" data-tech="HTML/JS" aria-pressed="false">HTML/JS</button>
+      </div>
+
+      <p id="project-filter-status" class="sr-only" role="status" aria-live="polite"></p>
+      <div class="grid grid-3" id="project-grid"></div>
+      <p id="no-projects-msg" class="empty-msg">No projects match this technology filter.</p>
+    </section>
+
+    <!-- 4. Interactive Engineering Lab -->
+    <section class="section-container" id="lab" aria-labelledby="lab-heading">
+      <h2 class="sticky-h2" id="lab-heading">Interactive Engineering Lab</h2>
+      <p class="section-intro">
+        A collection of hands-on JavaScript demos from my weekly coursework, combining DOM security, Fetch API calls, and interactive UI state.
+      </p>
+
+      <!-- Row 1: Task Manager & Developer Joke Fetcher -->
+      <div class="lab-grid-2">
+        <!-- Task Manager -->
+        <article class="panel">
+          <h3>Personal Task Manager</h3>
+          <p class="panel-subtitle">Add or remove study tasks with safe DOM rendering and automatic localStorage saving.</p>
+          <div class="add-row">
+            <label for="todo-input" class="sr-only">New task description</label>
+            <input
+              id="todo-input"
+              class="form-control"
+              type="text"
+              placeholder="Add an engineering or study task..."
+              maxlength="120"
+            >
+            <button type="button" id="add-btn" class="btn-primary btn-compact">+ Add</button>
+          </div>
+          <ul id="todo-list" class="item-list" aria-label="Task list"></ul>
+          <p id="empty-todo-msg" class="empty-msg">No tasks yet. Add one above to get started.</p>
+        </article>
+
+        <!-- Developer Joke Fetcher -->
+        <article class="panel">
+          <h3>Developer Joke Fetcher</h3>
+          <p class="panel-subtitle">Loads jokes using Fetch API with a backup API fallback and saved favourites.</p>
+
+          <div class="btn-row">
+            <button type="button" id="load-joke-btn" class="btn-primary btn-compact">Load a Joke</button>
+            <button type="button" id="save-fav-btn" class="btn-outline btn-compact" disabled>★ Save Favourite</button>
+          </div>
+
+          <div class="joke-status-row" aria-live="polite">
+            <span id="joke-spinner" class="spinner" hidden aria-hidden="true"></span>
+            <span id="joke-status" class="status-text">Select "Load a Joke" to query the live API.</span>
+          </div>
+
+          <div id="joke-card" class="joke-display" hidden>
+            <p id="joke-setup" class="joke-setup"></p>
+            <p id="joke-punchline" class="joke-punchline"></p>
+          </div>
+
+          <div class="fav-section">
+            <h4>Saved Favourites</h4>
+            <ul id="fav-joke-list" class="item-list" aria-label="Saved favourite jokes"></ul>
+            <p id="empty-fav-msg" class="empty-msg">No favourite jokes saved yet.</p>
+          </div>
+        </article>
+      </div>
+
+      <!-- Row 2: State Counter with Undo & Live Word Counter -->
+      <div class="lab-grid-2">
+        <article class="panel">
+          <h3>State Counter with Undo History</h3>
+          <p class="panel-subtitle">Tracks previous values for undo and displays the 5 most recent entries.</p>
+          <div class="counter-value" id="counter-display" aria-live="polite">0</div>
+          <div class="btn-row btn-row-center">
+            <button type="button" class="btn-primary btn-compact" id="counter-inc-btn">+1</button>
+            <button type="button" class="btn-primary btn-compact" id="counter-dec-btn">-1</button>
+            <button type="button" class="btn-outline btn-compact" id="counter-reset-btn">Reset</button>
+            <button type="button" class="btn-outline btn-compact" id="counter-undo-btn" disabled>Undo</button>
+          </div>
+          <div class="history-bar">
+            History (last 5): <strong id="counter-history">[0]</strong>
+          </div>
+        </article>
+
+        <article class="panel">
+          <h3>Live Word &amp; Character Counter</h3>
+          <p class="panel-subtitle">Counts words and characters as you type for quick notes or drafts.</p>
+          <label for="word-textarea" class="sr-only">Enter text to count words and characters</label>
+          <textarea
+            id="word-textarea"
+            class="form-control"
+            rows="5"
+            placeholder="Start typing notes here to calculate word and character counts in real time..."
+          ></textarea>
+          <p class="word-stats" id="word-stats" aria-live="polite">Words: 0 · Characters: 0</p>
+        </article>
+      </div>
+
+      <!-- Row 3: Interactive Shopping Cart -->
+      <article class="panel panel-spaced" aria-labelledby="cart-heading">
+        <h3 id="cart-heading">Interactive Shopping Cart Engine</h3>
+        <p class="panel-subtitle">Add items, adjust quantities, and calculate live totals in KRW.</p>
+        <div class="cart-layout">
+          <div class="product-grid" id="product-list"></div>
+          <aside class="cart-sidebar" aria-label="Shopping cart summary">
+            <h4>Cart Summary (<span id="cart-count">0</span>)</h4>
+            <ul id="cart-items" class="item-list"></ul>
+            <p id="empty-cart-msg" class="empty-msg">Your cart is currently empty.</p>
+            <div class="cart-total-row">
+              <span>Total</span>
+              <strong id="cart-total">0원</strong>
+            </div>
+          </aside>
+        </div>
       </article>
 
-      <article class="w79-card">
-        <h3>Week 8 Performance Summary (2 Sentences)</h3>
-        <p>To eliminate render-blocking execution and layout shifts, I moved <code>script.js</code> into <code>&lt;head&gt;</code> with the <code>defer</code> attribute and added explicit <code>width</code> and <code>height</code> attributes to all images. Additionally, I applied <code>loading="lazy"</code> to below-the-fold project thumbnails and converted graphics to lightweight vector/WebP formats, boosting the Lighthouse Performance score from 78 to 98.</p>
-      </article>
-    </div>
+      <!-- Row 4: Performance & Accessibility Notes -->
+      <div class="audit-grid">
+        <article class="panel">
+          <h3>Lighthouse Audit Summary</h3>
+          <p class="panel-subtitle">
+            Key improvements checked with Chrome DevTools Lighthouse during development.
+          </p>
+          <ul class="item-list" aria-label="Lighthouse audit improvements">
+            <li class="list-item">
+              <span class="list-item-text"><strong>Accessibility Score</strong><span class="list-item-sub">Semantic landmarks, skip link, and WCAG AA contrast</span></span>
+              <strong>82 → 100</strong>
+            </li>
+            <li class="list-item">
+              <span class="list-item-text"><strong>Performance Score</strong><span class="list-item-sub">Deferred JS, explicit image sizes, and lazy loading</span></span>
+              <strong>78 → 98</strong>
+            </li>
+          </ul>
+        </article>
 
-    <!-- Danh sách đầy đủ các bài lẻ Tuần 7 (E1, E2, E3/HW) -->
-    <h3 class="w79-subhead">Week 7: Web Accessibility (A11y)</h3>
-    <div class="grid">
-      <a class="card portal-card" href="./Week7/E1_Fix_Div_To_Button.html" data-icon="🔘">
-        <h3>Week 7 E1: Fix div to button</h3>
-        <p>Replacing mouse-only <code>&lt;div onclick&gt;</code> with keyboard-accessible native <code>&lt;button&gt;</code> and ARIA roles.</p>
-        <span class="portal-cta">Open Week7/E1_Fix_Div_To_Button.html →</span>
-      </a>
-      <a class="card portal-card" href="./Week7/E2_Add_Alt_Text.html" data-icon="🖼️">
-        <h3>Week 7 E2: Add alt Text</h3>
-        <p>WCAG 1.1.1 patterns for informative charts, decorative graphics (<code>alt=""</code>), and icon buttons.</p>
-        <span class="portal-cta">Open Week7/E2_Add_Alt_Text.html →</span>
-      </a>
-      <a class="card portal-card" href="./Week7/E3_Lighthouse_A11y_Homework.html" data-icon="♿">
-        <h3>Week 7 E3 &amp; HW: Lighthouse A11y</h3>
-        <p>Skip link implementation, Before/After Lighthouse screenshots (100/100), and 4 fixed audits.</p>
-        <span class="portal-cta">Open Week7/E3_Lighthouse_A11y_Homework.html →</span>
-      </a>
-    </div>
+        <article class="panel">
+          <h3>Optimization Notes</h3>
+          <p class="case-study-text">
+            To prevent layout shifts and slow initial rendering, the JavaScript file uses the
+            <code>defer</code> attribute and every image includes explicit <code>width</code> and <code>height</code>
+            attributes. The profile photo loads immediately with <code>fetchpriority="high"</code>, while product
+            thumbnails lower down the page use <code>loading="lazy"</code>.
+          </p>
+          <p class="case-study-text">
+            For accessibility, the page uses semantic HTML5 tags, a keyboard skip link at the top, ARIA labels
+            for interactive buttons, and readable color contrast (&ge; 4.5:1) across both Light and Dark themes.
+          </p>
+        </article>
+      </div>
 
-    <!-- Danh sách đầy đủ các bài lẻ Tuần 8 (E1, E2, E3/HW) -->
-    <h3 class="w79-subhead">Week 8: Web Performance Optimization</h3>
-    <div class="grid">
-      <a class="card portal-card" href="./Week8/E1_Run_Lighthouse.html" data-icon="📊">
-        <h3>Week 8 E1: Run Lighthouse</h3>
-        <p>Core Web Vitals thresholds (FCP, LCP, CLS, TBT) and live Navigation Timing API inspector.</p>
-        <span class="portal-cta">Open Week8/E1_Run_Lighthouse.html →</span>
-      </a>
-      <a class="card portal-card" href="./Week8/E2_Image_WebP_Lazy.html" data-icon="⚡">
-        <h3>Week 8 E2: Image → WebP &amp; Lazy</h3>
-        <p><code>&lt;picture&gt;</code> WebP fallback, explicit dimensions (CLS = 0), and <code>loading="lazy"</code>.</p>
-        <span class="portal-cta">Open Week8/E2_Image_WebP_Lazy.html →</span>
-      </a>
-      <a class="card portal-card" href="./Week8/E3_Defer_Performance_Homework.html" data-icon="🚀">
-        <h3>Week 8 E3 &amp; HW: Defer &amp; Report</h3>
-        <p>Non-blocking <code>&lt;script defer&gt;</code>, live CSS minifier, and Before/After Performance report.</p>
-        <span class="portal-cta">Open Week8/E3_Defer_Performance_Homework.html →</span>
-      </a>
-    </div>
+      <!-- Coursework & Labs Archive -->
+      <div class="archive-section" aria-labelledby="archive-heading">
+        <div class="archive-header">
+          <h3 id="archive-heading">Coursework &amp; Labs Archive</h3>
+          <p class="panel-subtitle">Direct links to my standalone weekly lab pages hosted in this repository (Weeks 6–12).</p>
+        </div>
 
-    <!-- Danh sách đầy đủ các bài lẻ Tuần 9 (Git Mon, Pages Fri, Custom 404) -->
-    <h3 class="w79-subhead">Week 9: Git Version Control &amp; GitHub Pages Deployment</h3>
-    <div class="grid">
-      <a class="card portal-card" href="./Week9/E1_Git_Workflow_Lab.html" data-icon="🌿">
-        <h3>Week 9 Mon: Git Workflow Lab</h3>
-        <p><code>git init</code>, <code>branch</code>/<code>merge</code>, remote push, and 5+ meaningful commits log.</p>
-        <span class="portal-cta">Open Week9/E1_Git_Workflow_Lab.html →</span>
-      </a>
-      <a class="card portal-card" href="./Week9/E2_Pages_Deployment_Lab.html" data-icon="🌐">
-        <h3>Week 9 Fri: GitHub Pages Lab</h3>
-        <p>Live URL validator and 6-point Cybercampus pre-submission checklist.</p>
-        <span class="portal-cta">Open Week9/E2_Pages_Deployment_Lab.html →</span>
-      </a>
-      <a class="card portal-card" href="./404.html" data-icon="🧭">
-        <h3>Week 9 E3: Custom 404 Page</h3>
-        <p>Root-level <code>404.html</code> fallback page served automatically by GitHub Pages.</p>
-        <span class="portal-cta">Open 404.html →</span>
-      </a>
-    </div>
-  </section>
+        <div class="archive-groups">
+          <div class="archive-group">
+            <h4>Forms &amp; Async APIs</h4>
+            <ul class="archive-list">
+              <li><a href="./week6/registration-form.html">Student Registration Form (Fieldset &amp; Pattern Validation)</a></li>
+              <li><a href="./week6/joke-fetcher.html">Standalone Joke Fetcher (Fetch API &amp; Favourites)</a></li>
+            </ul>
+          </div>
+
+          <div class="archive-group">
+            <h4>Accessibility &amp; Performance</h4>
+            <ul class="archive-list">
+              <li><a href="./Week7/E1_Fix_Div_To_Button.html">Interactive Semantics: Native Buttons vs. Divs</a></li>
+              <li><a href="./Week7/E2_Add_Alt_Text.html">Alternative Text Patterns &amp; Screen Reader Hygiene</a></li>
+              <li><a href="./Week7/E3_Lighthouse_A11y_Homework.html">Lighthouse Accessibility Audit Walkthrough</a></li>
+              <li><a href="./Week8/E1_Run_Lighthouse.html">Core Web Vitals &amp; Navigation Timing Inspector</a></li>
+              <li><a href="./Week8/E2_Image_WebP_Lazy.html">WebP Fallbacks, CLS Prevention &amp; Lazy Loading</a></li>
+              <li><a href="./Week8/E3_Defer_Performance_Homework.html">Deferred Scripts &amp; CSS Minification Report</a></li>
+            </ul>
+          </div>
+
+          <div class="archive-group">
+            <h4>React Components &amp; State</h4>
+            <ul class="archive-list">
+              <li><a href="./Week11/E1_ProductCard.html">Reusable ProductCard Component (KRW &amp; Ratings)</a></li>
+              <li><a href="./Week11/E2_Portfolio_Gallery.html">Composable React Portfolio Gallery &amp; FilterBar</a></li>
+              <li><a href="./Week12/E1_CounterWithHistory.html">React Counter with 5-Step Undo History</a></li>
+              <li><a href="./Week12/E2_Interactive_Shopping_Cart.html">React Immutable Shopping Cart Application</a></li>
+              <li><a href="./Week12/E3_Live_Word_Counter.html">React Controlled Textarea Word Counter</a></li>
+            </ul>
+          </div>
+
+          <div class="archive-group">
+            <h4>Git &amp; Deployment</h4>
+            <ul class="archive-list">
+              <li><a href="./Week9/E1_Git_Workflow_Lab.html">Git Branch, Merge &amp; Commit Workflow Reference</a></li>
+              <li><a href="./Week9/E2_Pages_Deployment_Lab.html">GitHub Pages Deployment Validator &amp; Checklist</a></li>
+              <li><a href="./404.html">Custom Root 404 Error Fallback Page</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Contact & Student Portal Registration -->
+    <section class="section-container" id="contact" aria-labelledby="contact-heading">
+      <h2 class="sticky-h2" id="contact-heading">Contact &amp; Student Portal</h2>
+
+      <div class="contact-grid">
+        <!-- Direct Contact Form -->
+        <article class="panel">
+          <h3>Get In Touch</h3>
+          <p class="panel-subtitle">Send a message about projects, coursework, or collaboration.</p>
+
+          <form id="contact-form" class="styled-form" novalidate>
+            <div class="form-group">
+              <label for="contact-name">Full Name <span class="req" aria-hidden="true">*</span></label>
+              <input
+                type="text"
+                id="contact-name"
+                name="name"
+                class="form-control"
+                placeholder="e.g. Truong Phat Thuan"
+                required
+                minlength="2"
+                maxlength="50"
+                autocomplete="name"
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="contact-email">Email Address <span class="req" aria-hidden="true">*</span></label>
+              <input
+                type="email"
+                id="contact-email"
+                name="email"
+                class="form-control"
+                placeholder="e.g. edward@gachon.ac.kr"
+                required
+                autocomplete="email"
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="contact-subject">Subject <span class="req" aria-hidden="true">*</span></label>
+              <input
+                type="text"
+                id="contact-subject"
+                name="subject"
+                class="form-control"
+                placeholder="e.g. Project Collaboration"
+                required
+                minlength="3"
+                maxlength="100"
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="contact-message">Message <span class="req" aria-hidden="true">*</span></label>
+              <textarea
+                id="contact-message"
+                name="message"
+                class="form-control"
+                rows="4"
+                placeholder="Write your message here (minimum 10 characters)..."
+                required
+                minlength="10"
+                maxlength="500"
+              ></textarea>
+            </div>
+
+            <button type="submit" class="btn-primary btn-full">Send Message</button>
+            <p id="contact-feedback" class="form-feedback" role="status" aria-live="polite"></p>
+          </form>
+        </article>
+
+        <!-- Student Portal Registration with Real-Time JS Validation -->
+        <article class="panel">
+          <h3>Student Portal Registration</h3>
+          <p class="panel-subtitle">Real-time input validation, password match checking, and accessible error messages.</p>
+
+          <form id="portal-reg-form" class="styled-form" novalidate>
+            <fieldset class="reg-fieldset">
+              <legend>Student Identity</legend>
+
+              <div class="form-group">
+                <label for="reg-name">Full Name <span class="req" aria-hidden="true">*</span></label>
+                <input
+                  type="text"
+                  id="reg-name"
+                  name="sname"
+                  class="form-control reg-input"
+                  placeholder="e.g. Truong Phat Thuan"
+                  required
+                  minlength="2"
+                  maxlength="50"
+                  aria-describedby="reg-err-name"
+                >
+                <span class="field-error" id="reg-err-name" aria-live="polite"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="reg-sid">Student ID (9 digits) <span class="req" aria-hidden="true">*</span></label>
+                <input
+                  type="text"
+                  id="reg-sid"
+                  name="sid"
+                  class="form-control reg-input"
+                  placeholder="e.g. 202637542"
+                  inputmode="numeric"
+                  required
+                  pattern="\d{9}"
+                  aria-describedby="reg-err-sid"
+                >
+                <span class="field-error" id="reg-err-sid" aria-live="polite"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="reg-email">University Email <span class="req" aria-hidden="true">*</span></label>
+                <input
+                  type="email"
+                  id="reg-email"
+                  name="semail"
+                  class="form-control reg-input"
+                  placeholder="e.g. edward@gachon.ac.kr"
+                  required
+                  aria-describedby="reg-err-email"
+                >
+                <span class="field-error" id="reg-err-email" aria-live="polite"></span>
+              </div>
+            </fieldset>
+
+            <fieldset class="reg-fieldset">
+              <legend>Account Security</legend>
+
+              <div class="form-group">
+                <label for="reg-pw">Password (min 8 characters) <span class="req" aria-hidden="true">*</span></label>
+                <input
+                  type="password"
+                  id="reg-pw"
+                  name="pw"
+                  class="form-control reg-input"
+                  placeholder="Minimum 8 characters"
+                  required
+                  minlength="8"
+                  autocomplete="new-password"
+                  aria-describedby="reg-err-pw"
+                >
+                <span class="field-error" id="reg-err-pw" aria-live="polite"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="reg-pw2">Confirm Password <span class="req" aria-hidden="true">*</span></label>
+                <input
+                  type="password"
+                  id="reg-pw2"
+                  name="pw2"
+                  class="form-control reg-input"
+                  placeholder="Re-enter password"
+                  required
+                  autocomplete="new-password"
+                  aria-describedby="reg-err-pw2"
+                >
+                <span class="field-error" id="reg-err-pw2" aria-live="polite"></span>
+              </div>
+            </fieldset>
+
+            <button type="submit" id="reg-submit-btn" class="btn-primary btn-full" disabled>
+              Create Student Account
+            </button>
+
+            <div id="reg-success-box" class="success-banner" role="status" aria-live="polite" hidden>
+              <strong>✓ Registration Verified</strong>
+              <span id="reg-success-text"></span>
+            </div>
+          </form>
+
+          <p class="standalone-link-note">
+            Prefer the dedicated standalone page?
+            <a href="./week6/registration-form.html">Open Standalone Registration Portal →</a>
+          </p>
+        </article>
+      </div>
+    </section>
+
   </main>
 
   <footer class="site-footer">
-    <p>&copy; 2026 TRUONG PHAT THUAN (Edward) · Computer Engineering, Gachon University · Deployed on GitHub Pages</p>
+    <p>&copy; 2026 Truong Phat Thuan (Edward) · Computer Engineering, Gachon University International College</p>
   </footer>
+
 </body>
 </html>
