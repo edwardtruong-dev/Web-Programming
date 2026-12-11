@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
+import { HashRouter, Routes, Route, Link } from 'react-router-dom';
 import Projects from './pages/Projects';
 import ProjectDetail from './pages/ProjectDetail';
 import About from './pages/About';
@@ -6,7 +6,7 @@ import Ex2_PostDetail from './exercises/Ex2_PostDetail';
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <HashRouter>
       <div style={{ maxWidth: 960, margin: '0 auto', padding: 24, fontFamily: 'Segoe UI, sans-serif' }}>
         <nav style={{ display: 'flex', gap: 16, marginBottom: 20 }}>
           <Link to="/" style={{ color: '#15803d', fontWeight: 600 }}>Projects</Link>
@@ -20,6 +20,6 @@ export default function App() {
           <Route path="/exercise2" element={<Ex2_PostDetail />} />
         </Routes>
       </div>
-    </BrowserRouter>
+    </HashRouter>
   );
 }
